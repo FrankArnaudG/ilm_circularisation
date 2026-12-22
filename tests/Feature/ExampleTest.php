@@ -1,7 +1,7 @@
 <?php
 
-it('returns a successful response', function () {
+it('redirige un invité vers la connexion', function () {
     $response = $this->get('/');
 
-    $response->assertStatus(200);
+    $response->assertRedirect(route('login'));
 });
