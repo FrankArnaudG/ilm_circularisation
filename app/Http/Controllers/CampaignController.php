@@ -75,7 +75,7 @@ class CampaignController extends Controller
             'defaultCcEmails' => $defaultCcEmails,
             // Modèle par défaut, affiché comme point de départ éditable ;
             // l'édition reste ponctuelle, voir CampaignInvitationService.
-            'defaultSubject' => "Circularisation des comptes fournisseurs — Arrêté au {$this->formatDate($validated['cutoff_date'])}",
+            'defaultSubject' => "Circularisation des comptes fournisseurs - Arrêté au {$this->formatDate($validated['cutoff_date'])}",
             'defaultMessage' => "Dans le cadre de nos travaux de clôture comptable arrêtés au {$this->formatDate($validated['cutoff_date'])}, nous procédons à la confirmation de nos soldes fournisseurs.\n\nMerci de bien vouloir nous communiquer le solde de notre compte tel qu'il apparaît dans vos livres, accompagné de votre relevé de compte (PDF, Excel ou CSV), via ce lien sécurisé :",
         ]);
     }
