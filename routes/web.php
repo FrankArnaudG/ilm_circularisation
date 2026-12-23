@@ -4,6 +4,7 @@ use App\Http\Controllers\AuditController;
 use App\Http\Controllers\BalanceImportController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LineConversationController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReconciliationController;
@@ -65,6 +66,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/rapprochement/{line}/valider', [ReconciliationController::class, 'validateLine'])->name('reconciliation.validate');
     Route::get('/rapprochement/{line}/piece', [ReconciliationController::class, 'downloadFile'])->name('reconciliation.download');
     Route::get('/rapprochement/{line}/piece/apercu', [ReconciliationController::class, 'viewFile'])->name('reconciliation.view-file');
+    Route::get('/rapprochement/{line}/mail/previsualiser', [ReconciliationController::class, 'messageCompose'])->name('reconciliation.message.compose');
+    Route::post('/rapprochement/{line}/mail', [ReconciliationController::class, 'sendMessage'])->name('reconciliation.message.send');
 
     Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
 });
@@ -74,6 +77,9 @@ Route::middleware('auth')->group(function () {
 Route::middleware('throttle:20,1')->group(function () {
     Route::get('/portail/{token}', [PortalController::class, 'show'])->name('portal.show');
     Route::post('/portail/{token}', [PortalController::class, 'store'])->name('portal.store');
+
+    Route::get('/conversation/{token}', [LineConversationController::class, 'show'])->name('line-conversation.show');
+    Route::post('/conversation/{token}', [LineConversationController::class, 'store'])->name('line-conversation.store');
 });
 
 require __DIR__.'/auth.php';

@@ -184,6 +184,10 @@
                                                         class="px-2 py-1 text-xs rounded-md bg-status-danger/10 text-status-danger hover:bg-status-danger/20">
                                                         Non expliqué
                                                     </button>
+                                                    <a href="{{ route('reconciliation.message.compose', $line) }}"
+                                                        class="px-2 py-1 text-xs rounded-md bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-900/50">
+                                                        Envoyer un mail
+                                                    </a>
                                                 @elseif (in_array($line->status, ['RECIPROQUE', 'ECART_EXPLIQUE', 'ECART_NON_EXPLIQUE']))
                                                     <form method="POST" action="{{ route('reconciliation.validate', $line) }}">
                                                         @csrf

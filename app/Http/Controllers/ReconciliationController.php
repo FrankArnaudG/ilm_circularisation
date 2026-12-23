@@ -7,6 +7,7 @@ use App\Models\CirculationLine;
 use App\Models\Entity;
 use App\Models\Supplier;
 use App\Services\Audit\AuditLogger;
+use App\Services\Reconciliation\LineConversationService;
 use App\Services\Reconciliation\ReconciliationExportService;
 use App\Services\Reconciliation\ReconciliationReviewService;
 use Illuminate\Database\Eloquent\Collection;
@@ -61,7 +62,7 @@ class ReconciliationController extends Controller
         $entityFilter = $request->filled('entity_id') ? $request->query('entity_id') : null;
         $gapFilter = $request->filled('ecart') ? $request->query('ecart') : null;
 
-        $query = CirculationLine::with('request.supplier', 'entity', 'file')
+        $query = CirculationLine::with('request.supplier', 'entity', 'file', 'messages')
             ->whereIn('status', self::DECLARED_STATUSES);
 
         if (in_array($statusFilter, self::DECLARED_STATUSES, true)) {
@@ -229,6 +230,46 @@ class ReconciliationController extends Controller
         );
 
         return back()->with('status', 'Ligne validée.');
+    }
+
+    public function messageCompose(CirculationLine $line): View
+    {
+        $line->loadMissing('request.supplier');
+
+        return view('reconciliation.message-compose', [
+            'line' => $line,
+            'primaryEmail' => $line->request->supplier->contacts->firstWhere('role', 'primary')?->email,
+        ]);
+    }
+
+    public function sendMessage(Request $request, CirculationLine $line, LineConversationService $service, AuditLogger $auditLogger): RedirectResponse
+    {
+        $validated = $request->validate([
+            'to_email' => ['required', 'email'],
+            'subject' => ['required', 'string', 'max:255'],
+            'message' => ['required', 'string', 'max:5000'],
+            'file' => ['nullable', 'file', 'max:10240'],
+        ]);
+
+        $service->sendMessage(
+            $line,
+            author: $request->user(),
+            toEmail: $validated['to_email'],
+            subject: $validated['subject'],
+            body: $validated['message'],
+            attachment: $request->file('file'),
+        );
+
+        $auditLogger->log(
+            userId: $request->user()->id,
+            action: 'line.message_sent',
+            object: $line,
+            after: ['to_email' => $validated['to_email'], 'subject' => $validated['subject']],
+        );
+
+        return redirect()
+            ->route('reconciliation.index', ['request_id' => $line->request_id])
+            ->with('status', 'Mail envoyé au fournisseur.');
     }
 
     public function downloadFile(CirculationLine $line): StreamedResponse

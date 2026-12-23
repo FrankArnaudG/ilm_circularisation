@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CirculationLine extends Model
 {
@@ -28,6 +29,7 @@ class CirculationLine extends Model
         'qualification',
         'validated_by',
         'validated_at',
+        'conversation_token_hash',
     ];
 
     protected function casts(): array
@@ -55,5 +57,10 @@ class CirculationLine extends Model
     public function file(): BelongsTo
     {
         return $this->belongsTo(File::class);
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(CirculationLineMessage::class, 'line_id')->orderBy('created_at');
     }
 }

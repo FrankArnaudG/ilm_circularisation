@@ -79,7 +79,28 @@
             </dd>
         </dl>
 
-        <div class="mt-6 flex justify-end">
+        @if ($line->messages->isNotEmpty())
+            <div class="mt-5 pt-4 border-t border-gray-100 dark:border-gray-700">
+                <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Conversation par mail</h4>
+                <div class="space-y-2 max-h-48 overflow-auto">
+                    @foreach ($line->messages as $message)
+                        <div class="rounded-md border border-gray-200 dark:border-gray-700 px-3 py-2">
+                            <p class="text-xs font-semibold text-gray-500 dark:text-gray-400">
+                                {{ $message->sender === 'fournisseur' ? 'Fournisseur' : 'Nous' }}
+                                <span class="font-normal">· {{ $message->created_at->format('d/m/Y H:i') }}</span>
+                            </p>
+                            <p class="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line">{{ $message->body }}</p>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        <div class="mt-6 flex justify-between items-center">
+            <a href="{{ route('reconciliation.message.compose', $line) }}"
+                class="text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline">
+                {{ $line->messages->isNotEmpty() ? 'Continuer la conversation' : 'Envoyer un mail' }}
+            </a>
             <button type="button" @click="detailsOpen = false"
                 class="px-3 py-2 rounded-md border border-gray-300 dark:border-gray-700 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
                 Fermer
