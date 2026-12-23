@@ -249,17 +249,43 @@
                         <div class="grid grid-cols-2 gap-4">
                             <div>
                                 <x-input-label for="multi_import_period_start" value="Période de début" />
-                                <x-text-input id="multi_import_period_start" name="period_start" type="text"
-                                    inputmode="numeric" maxlength="10" placeholder="jj/mm/aaaa"
-                                    pattern="\d{2}/\d{2}/\d{4}" oninput="maskFrenchDate(event)"
-                                    class="mt-1 block w-full" value="{{ $defaultPeriodStart }}" required />
+                                <div class="relative mt-1">
+                                    <x-text-input id="multi_import_period_start" name="period_start" type="text"
+                                        inputmode="numeric" maxlength="10" placeholder="jj/mm/aaaa"
+                                        pattern="\d{2}/\d{2}/\d{4}" oninput="maskFrenchDate(event)"
+                                        class="block w-full pr-10" value="{{ $defaultPeriodStart }}" required />
+                                    <button type="button"
+                                        onclick="syncDatePicker('multi_import_period_start', 'multi_import_period_start_picker')"
+                                        class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-brand-600">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+                                        </svg>
+                                    </button>
+                                    <input type="date" id="multi_import_period_start_picker" class="sr-only"
+                                        tabindex="-1" onchange="applyPickedDate(event, 'multi_import_period_start')">
+                                </div>
                             </div>
                             <div>
                                 <x-input-label for="multi_import_period_end" value="Période de fin" />
-                                <x-text-input id="multi_import_period_end" name="period_end" type="text"
-                                    inputmode="numeric" maxlength="10" placeholder="jj/mm/aaaa"
-                                    pattern="\d{2}/\d{2}/\d{4}" oninput="maskFrenchDate(event)"
-                                    class="mt-1 block w-full" value="{{ $defaultPeriodEnd }}" required />
+                                <div class="relative mt-1">
+                                    <x-text-input id="multi_import_period_end" name="period_end" type="text"
+                                        inputmode="numeric" maxlength="10" placeholder="jj/mm/aaaa"
+                                        pattern="\d{2}/\d{2}/\d{4}" oninput="maskFrenchDate(event)"
+                                        class="block w-full pr-10" value="{{ $defaultPeriodEnd }}" required />
+                                    <button type="button"
+                                        onclick="syncDatePicker('multi_import_period_end', 'multi_import_period_end_picker')"
+                                        class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-brand-600">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+                                        </svg>
+                                    </button>
+                                    <input type="date" id="multi_import_period_end_picker" class="sr-only"
+                                        tabindex="-1" onchange="applyPickedDate(event, 'multi_import_period_end')">
+                                </div>
                             </div>
                         </div>
 
@@ -270,7 +296,7 @@
                         </div>
 
                         <div class="flex items-center gap-4">
-                            <x-primary-button>Aperçu du rapprochement</x-primary-button>
+                            <x-primary-button>Lancer</x-primary-button>
                         </div>
                     </form>
 
