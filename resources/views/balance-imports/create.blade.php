@@ -53,7 +53,7 @@
                 // cet onglet plutôt que sur la saisie manuelle (sinon
                 // l'utilisateur ne verrait jamais pourquoi son import a
                 // échoué).
-                $initialMode = $errors->has('file') ? 'file' : 'manual';
+                $initialMode = $errors->has('file') ? 'multi' : 'manual';
             @endphp
             <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg"
                 x-data="{ supplierEntityMap: {{ Illuminate\Support\Js::from($supplierEntityOptions) }}, mode: {{ Illuminate\Support\Js::from($initialMode) }} }">
@@ -68,15 +68,10 @@
                             class="whitespace-nowrap border-b-2 pb-3 text-sm font-medium">
                             Saisie manuelle
                         </button>
-                        <button type="button" @click="mode = 'file'"
-                            :class="mode === 'file' ? 'border-brand-500 text-brand-600 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'"
-                            class="whitespace-nowrap border-b-2 pb-3 text-sm font-medium">
-                            Importer un fichier
-                        </button>
                         <button type="button" @click="mode = 'multi'"
                             :class="mode === 'multi' ? 'border-brand-500 text-brand-600 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'"
                             class="whitespace-nowrap border-b-2 pb-3 text-sm font-medium">
-                            Importer plusieurs fournisseurs
+                            Importer un fichier
                         </button>
                     </nav>
                 </div>
@@ -217,96 +212,6 @@
 
                 </div>
 
-                <div class="p-6 text-gray-900 dark:text-gray-100" x-show="mode === 'file'" x-cloak>
-
-                    @if ($entities->isEmpty())
-                        <p class="text-sm text-status-warning mb-4">
-                            Aucune entité n'est encore enregistrée dans le référentiel. Crée au
-                            moins une entité avant d'importer un fichier.
-                        </p>
-                    @endif
-
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
-                        Dépose un fichier CSV ou Excel au format d'export comptable habituel
-                        (Compte ; Libellé ; Débiteur ; Créditeur ; Débiteur N-1 ; Créditeur N-1).
-                        Les comptes non reconnus sont placés dans la file « à affecter ».
-                    </p>
-
-                    <form method="POST" action="{{ route('balances.import.store') }}" enctype="multipart/form-data"
-                        class="space-y-6">
-                        @csrf
-
-                        <div>
-                            <x-input-label for="import_entity_id" value="Entité" />
-                            <select id="import_entity_id" name="entity_id" required
-                                class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-brand-500 focus:ring-brand-500">
-                                <option value="">— Choisir une entité —</option>
-                                @foreach ($entities as $entity)
-                                    <option value="{{ $entity->id }}" @selected((int) old('entity_id') === $entity->id)>
-                                        {{ $entity->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <x-input-label for="import_period_start" value="Période de début" />
-                                <div class="relative mt-1">
-                                    <x-text-input id="import_period_start" name="period_start" type="text"
-                                        inputmode="numeric" maxlength="10" placeholder="jj/mm/aaaa"
-                                        pattern="\d{2}/\d{2}/\d{4}" oninput="maskFrenchDate(event)"
-                                        class="block w-full pr-10"
-                                        value="{{ old('period_start', $defaultPeriodStart) }}" required />
-                                    <button type="button"
-                                        onclick="syncDatePicker('import_period_start', 'import_period_start_picker')"
-                                        class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-brand-600">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
-                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
-                                        </svg>
-                                    </button>
-                                    <input type="date" id="import_period_start_picker" class="sr-only" tabindex="-1"
-                                        onchange="applyPickedDate(event, 'import_period_start')">
-                                </div>
-                            </div>
-                            <div>
-                                <x-input-label for="import_period_end" value="Période de fin" />
-                                <div class="relative mt-1">
-                                    <x-text-input id="import_period_end" name="period_end" type="text"
-                                        inputmode="numeric" maxlength="10" placeholder="jj/mm/aaaa"
-                                        pattern="\d{2}/\d{2}/\d{4}" oninput="maskFrenchDate(event)"
-                                        class="block w-full pr-10" value="{{ old('period_end', $defaultPeriodEnd) }}"
-                                        required />
-                                    <button type="button"
-                                        onclick="syncDatePicker('import_period_end', 'import_period_end_picker')"
-                                        class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-brand-600">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
-                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
-                                        </svg>
-                                    </button>
-                                    <input type="date" id="import_period_end_picker" class="sr-only" tabindex="-1"
-                                        onchange="applyPickedDate(event, 'import_period_end')">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <x-input-label for="import_file" value="Fichier (CSV ou Excel)" />
-                            <input id="import_file" name="file" type="file" accept=".csv,.txt,.xlsx,.xls" required
-                                class="mt-1 block w-full text-sm text-gray-700 dark:text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-semibold file:uppercase file:tracking-widest file:bg-brand-50 dark:file:bg-brand-900/40 file:text-brand-700 dark:file:text-brand-300 hover:file:bg-brand-100" />
-                        </div>
-
-                        <div class="flex items-center gap-4">
-                            <x-primary-button>Importer le fichier</x-primary-button>
-                        </div>
-                    </form>
-
-                </div>
-
                 <div class="p-6 text-gray-900 dark:text-gray-100" x-show="mode === 'multi'" x-cloak>
 
                     @if ($entities->isEmpty())
@@ -317,9 +222,10 @@
                     @endif
 
                     <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
-                        Dépose un fichier CSV ou Excel représentant plusieurs fournisseurs (même
-                        format que « Importer un fichier », avec en plus une colonne SIRET
-                        optionnelle). Un écran d'aperçu s'affichera ensuite pour rattacher chaque
+                        Dépose un fichier CSV ou Excel représentant plusieurs fournisseurs, au
+                        format d'export comptable habituel (Compte ; Libellé ; Débiteur ;
+                        Créditeur ; Débiteur N-1 ; Créditeur N-1), avec en plus une colonne SIRET
+                        optionnelle. Un écran d'aperçu s'affichera ensuite pour rattacher chaque
                         ligne à un fournisseur (automatiquement par SIRET, sinon à toi de créer,
                         choisir ou retirer la ligne) — impossible de valider tant qu'une ligne
                         n'est pas résolue.

@@ -36,7 +36,6 @@ Route::middleware('auth')->group(function () {
     Route::delete('/referentiel/cc-par-defaut/{defaultCcEmail}', [ReferentialController::class, 'destroyDefaultCcEmail'])->name('referentiel.default-cc-emails.destroy');
 
     Route::get('/balances/import', [BalanceImportController::class, 'create'])->name('balances.create');
-    Route::post('/balances/import', [BalanceImportController::class, 'storeFile'])->name('balances.import.store');
     Route::post('/balances/manuel', [BalanceImportController::class, 'storeManual'])->name('balances.manual.store');
     Route::post('/balances/import-multi/apercu', [BalanceImportController::class, 'previewMultiSupplierFile'])->name('balances.import.multi.preview');
     Route::post('/balances/import-multi/confirmer', [BalanceImportController::class, 'confirmMultiSupplierFile'])->name('balances.import.multi.confirm');

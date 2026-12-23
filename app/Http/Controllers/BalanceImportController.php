@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreBalanceFileImportRequest;
 use App\Http\Requests\StoreManualBalanceLineRequest;
 use App\Http\Requests\StoreMultiSupplierBalanceFileImportRequest;
 use App\Models\AccountMapping;
@@ -113,53 +112,6 @@ class BalanceImportController extends Controller
             // sur l'écran de création de campagne — jamais tout le
             // fournisseur ni toute la période.
             ->with('created_line_id', $import->lines->first()->id);
-    }
-
-    /**
-     * Dépôt d'un fichier CSV/Excel de balance auxiliaire (CLAUDE.md §5,
-     * étape 1) : mappage de colonnes fixe pour cette première version (pas
-     * d'assistant de mappage mémorisé), format déjà connu de l'export
-     * comptable — Compte;Libellé;Débiteur;Créditeur;Débiteur N-1;Créditeur
-     * N-1 (voir CsvBalanceFileReader/ExcelBalanceFileReader). Les lignes de
-     * total/sous-total sont filtrées (contrairement à la saisie manuelle,
-     * voir BalanceImportService::import).
-     */
-    public function storeFile(StoreBalanceFileImportRequest $request, BalanceImportService $service): RedirectResponse
-    {
-        $entity = Entity::findOrFail($request->validated('entity_id'));
-
-        $periodStart = Carbon::createFromFormat('d/m/Y', $request->validated('period_start'));
-        $periodEnd = Carbon::createFromFormat('d/m/Y', $request->validated('period_end'));
-
-        $file = $request->file('file');
-        $extension = strtolower($file->getClientOriginalExtension());
-
-        $columnMapping = [
-            'account_code' => 0,
-            'label' => 1,
-            'debit_current' => 2,
-            'credit_current' => 3,
-            'debit_previous' => 4,
-            'credit_previous' => 5,
-        ];
-
-        $rows = in_array($extension, ['xlsx', 'xls'], true)
-            ? ExcelBalanceFileReader::read($file->getRealPath(), $columnMapping)
-            : CsvBalanceFileReader::read($file->getRealPath(), $columnMapping);
-
-        $import = $service->import(
-            entity: $entity,
-            period: $periodEnd->format('Y-m'),
-            user: $request->user(),
-            filename: $file->getClientOriginalName(),
-            rows: $rows,
-            periodStart: $periodStart->format('Y-m-d'),
-            periodEnd: $periodEnd->format('Y-m-d'),
-        );
-
-        return redirect()
-            ->route('balances.create')
-            ->with('status', "Balance importée pour {$entity->name} : {$import->lines->count()} ligne(s).");
     }
 
     /**

@@ -7,10 +7,8 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Dépôt de fichier pour l'import multi-fournisseurs avec rapprochement par
- * SIRET (écran d'aperçu bloquant, voir MultiSupplierImportPreview) — règles
- * identiques à {@see StoreBalanceFileImportRequest}, gardées séparées pour ne
- * pas coupler les deux écrans d'import.
+ * Dépôt de fichier pour l'import de balance avec rapprochement par SIRET
+ * (écran d'aperçu bloquant, voir MultiSupplierImportPreview).
  */
 class StoreMultiSupplierBalanceFileImportRequest extends FormRequest
 {
