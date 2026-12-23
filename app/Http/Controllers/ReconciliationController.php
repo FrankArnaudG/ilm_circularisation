@@ -8,6 +8,7 @@ use App\Models\CirculationLineMessageAttachment;
 use App\Models\Entity;
 use App\Models\Supplier;
 use App\Services\Audit\AuditLogger;
+use App\Services\Campaign\CampaignClosureService;
 use App\Services\Reconciliation\LineConversationService;
 use App\Services\Reconciliation\ReconciliationExportService;
 use App\Services\Reconciliation\ReconciliationReviewService;
@@ -217,7 +218,7 @@ class ReconciliationController extends Controller
         return back()->with('status', 'Écart marqué comme non expliqué.');
     }
 
-    public function validateLine(Request $request, CirculationLine $line, ReconciliationReviewService $service, AuditLogger $auditLogger): RedirectResponse
+    public function validateLine(Request $request, CirculationLine $line, ReconciliationReviewService $service, AuditLogger $auditLogger, CampaignClosureService $closureService): RedirectResponse
     {
         $beforeStatus = $line->status;
         $service->validate($line, $request->user());
@@ -229,6 +230,21 @@ class ReconciliationController extends Controller
             before: ['status' => $beforeStatus],
             after: ['status' => 'VALIDE'],
         );
+
+        // Aucune action manuelle de clôture : la campagne se clôture
+        // automatiquement dès que cette validation fait disparaître sa
+        // dernière ligne bloquante (CampaignClosureService).
+        $campaign = $line->request->campaign;
+
+        if ($closureService->closeIfReady($campaign)) {
+            $auditLogger->log(
+                userId: $request->user()->id,
+                action: 'campaign.closed',
+                object: $campaign,
+                before: ['status' => 'open'],
+                after: ['status' => 'closed'],
+            );
+        }
 
         return back()->with('status', 'Ligne validée.');
     }

@@ -165,23 +165,6 @@ class CampaignController extends Controller
         ]);
     }
 
-    public function close(Request $request, Campaign $campaign, CampaignClosureService $service, AuditLogger $auditLogger): RedirectResponse
-    {
-        $service->close($campaign);
-
-        $auditLogger->log(
-            userId: $request->user()->id,
-            action: 'campaign.closed',
-            object: $campaign,
-            before: ['status' => 'open'],
-            after: ['status' => 'closed'],
-        );
-
-        return redirect()
-            ->route('campaigns.show', $campaign)
-            ->with('status', 'Campagne clôturée.');
-    }
-
     public function remindPreview(CirculationRequest $circulationRequest, CampaignReminderService $service): View
     {
         $preview = $service->previewReminder($circulationRequest);

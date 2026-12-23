@@ -3,33 +3,38 @@
 namespace App\Services\Campaign;
 
 use App\Models\Campaign;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Clôture de campagne (CLAUDE.md §5, étape 8) : verrouille la période une
  * fois que toutes les lignes sont pointées (réciproques) ou justifiées
  * (écart expliqué ou non expliqué), ou déjà validées. Une ligne encore en
  * attente d'envoi, de réponse, ou en écart non qualifié bloque la clôture.
+ *
+ * Il n'existe aucune action manuelle de clôture : elle se déclenche
+ * automatiquement dès qu'une validation dans l'écran de rapprochement
+ * (ReconciliationController::validateLine()) fait disparaître la dernière
+ * ligne bloquante de la campagne.
  */
 class CampaignClosureService
 {
     private const BLOCKING_LINE_STATUSES = ['NON_ENVOYE', 'ENVOYE', 'OUVERT', 'ECART_A_JUSTIFIER'];
 
-    public function close(Campaign $campaign): void
+    /**
+     * @return bool  true si la campagne vient d'être clôturée.
+     */
+    public function closeIfReady(Campaign $campaign): bool
     {
         if ($campaign->status !== 'open') {
-            throw ValidationException::withMessages([
-                'status' => 'Seule une campagne ouverte peut être clôturée.',
-            ]);
+            return false;
         }
 
         if ($this->pendingLineCount($campaign) > 0) {
-            throw ValidationException::withMessages([
-                'status' => 'Toutes les lignes doivent être pointées ou justifiées avant de clôturer la campagne.',
-            ]);
+            return false;
         }
 
         $campaign->update(['status' => 'closed']);
+
+        return true;
     }
 
     public function pendingLineCount(Campaign $campaign): int

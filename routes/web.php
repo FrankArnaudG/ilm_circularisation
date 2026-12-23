@@ -51,7 +51,6 @@ Route::middleware('auth')->group(function () {
     Route::match(['GET', 'POST'], '/campagnes/previsualiser', [CampaignController::class, 'preview'])->name('campaigns.preview');
     Route::post('/campagnes', [CampaignController::class, 'store'])->name('campaigns.store');
     Route::get('/campagnes/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
-    Route::post('/campagnes/{campaign}/cloturer', [CampaignController::class, 'close'])->name('campaigns.close');
     Route::get('/demandes/{circulationRequest}/relancer/previsualiser', [CampaignController::class, 'remindPreview'])->name('campaigns.remind.preview');
     Route::post('/demandes/{circulationRequest}/relancer', [CampaignController::class, 'remind'])->name('campaigns.remind');
     Route::get('/campagnes/{campaign}/export/pdf', [CampaignController::class, 'exportPdf'])->name('campaigns.export.pdf');
