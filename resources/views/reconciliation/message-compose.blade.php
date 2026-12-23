@@ -67,14 +67,12 @@
                         <div x-show="files.length > 0" x-cloak class="flex flex-wrap gap-2 mb-3">
                             <template x-for="(file, index) in files" :key="file.name + file.size">
                                 <span :title="file.name"
-                                    class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 rounded-full bg-gray-100 dark:bg-gray-700 text-xs text-gray-600 dark:text-gray-300">
-                                    <svg class="h-3.5 w-3.5 shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 3a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5H7z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 3v5h5" />
-                                    </svg>
+                                    class="inline-flex items-center gap-2 max-w-[260px] pl-3 pr-2 py-1.5 rounded-md bg-gray-100 dark:bg-gray-700 text-xs">
+                                    <span class="truncate font-semibold text-brand-700 dark:text-brand-300" x-text="file.name"></span>
+                                    <span class="shrink-0 text-gray-500 dark:text-gray-400" x-text="'(' + Math.round(file.size / 1024) + ' Ko)'"></span>
                                     <button type="button" @click="removeFile(index)" aria-label="Retirer ce fichier"
-                                        class="rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 p-0.5">
-                                        <svg class="h-3 w-3" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                        class="shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                                        <svg class="h-3.5 w-3.5" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                         </svg>
                                     </button>

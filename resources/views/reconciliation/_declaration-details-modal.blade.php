@@ -95,11 +95,9 @@
                                     @foreach ($message->attachments as $attachment)
                                         <a href="{{ route('reconciliation.message.attachment.download', $attachment) }}" data-no-swup
                                             title="{{ $attachment->file->original_name }}"
-                                            class="inline-flex items-center gap-1.5 pl-2 pr-2.5 py-1 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
-                                            <svg class="h-3.5 w-3.5 shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 3a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5H7z" />
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 3v5h5" />
-                                            </svg>
+                                            class="inline-flex items-center gap-2 max-w-[260px] pl-3 pr-3 py-1.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs hover:bg-gray-50 dark:hover:bg-gray-700">
+                                            <span class="truncate font-semibold text-brand-700 dark:text-brand-300">{{ $attachment->file->original_name }}</span>
+                                            <span class="shrink-0 text-gray-500 dark:text-gray-400">({{ number_format($attachment->file->size / 1024, 0) }} Ko)</span>
                                         </a>
                                     @endforeach
                                 </div>
