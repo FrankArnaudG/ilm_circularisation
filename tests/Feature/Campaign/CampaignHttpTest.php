@@ -349,6 +349,32 @@ it('crée deux demandes séparées quand deux lignes sélectionnées visent la m
     expect($snapshots)->toBe([10000, 20000]);
 });
 
+it('annule entièrement la création de la campagne si l\'envoi des invitations échoue', function () {
+    $user = User::factory()->create();
+    $entity = Entity::factory()->create();
+    $supplier = Supplier::factory()->create();
+    SupplierContact::factory()->create(['supplier_id' => $supplier->id]);
+
+    $line = seedCampaignBalanceLine($entity, '2025-12', $user, '401A00000000', $supplier->id, 10000);
+
+    // Simule une panne d'envoi (ex. clé Resend invalide) : plus de
+    // campagne/demande orpheline au statut "draft" en base, tout doit être
+    // annulé par la transaction qui englobe création + envoi.
+    $this->mock(\App\Services\Campaign\CampaignInvitationService::class, function ($mock) {
+        $mock->shouldReceive('sendForCampaign')->andThrow(new \Exception('Panne Resend simulée'));
+    });
+
+    $this->actingAs($user)->post(route('campaigns.store'), [
+        'line_ids' => [$line->id],
+        'cutoff_date' => '2025-12-31',
+        'due_date' => '2026-01-31',
+    ])->assertStatus(500);
+
+    expect(Campaign::count())->toBe(0)
+        ->and(CirculationRequest::count())->toBe(0)
+        ->and(AuditLog::where('action', 'campaign.created')->count())->toBe(0);
+});
+
 it('modifie le montant d\'une ligne de balance depuis l\'écran de création de campagne', function () {
     $user = User::factory()->create();
     $entity = Entity::factory()->create();

@@ -18,6 +18,7 @@ use App\Services\Campaign\CampaignReminderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -85,31 +86,39 @@ class CampaignController extends Controller
         $validated = $request->validated();
         $lineIds = $request->lineIds();
 
-        $result = $service->createForLines(
-            lineIds: $lineIds,
-            cutoffDate: Carbon::parse($validated['cutoff_date']),
-            dueDate: Carbon::parse($validated['due_date']),
-            // Zéro tolérance : les montants doivent correspondre exactement
-            // (CLAUDE.md §7).
-            toleranceCents: 0,
-            toOverridesByLineId: $request->toOverridesByLineId(),
-        );
+        // Création + envoi dans une seule transaction : si l'envoi des
+        // e-mails échoue (panne Resend, etc.), la campagne et ses demandes
+        // ne doivent pas rester en base au statut "draft", orphelines et
+        // jamais notifiées — tout est annulé, à retenter depuis zéro.
+        [$result, $skipped] = DB::transaction(function () use ($request, $service, $invitationService, $auditLogger, $validated, $lineIds) {
+            $result = $service->createForLines(
+                lineIds: $lineIds,
+                cutoffDate: Carbon::parse($validated['cutoff_date']),
+                dueDate: Carbon::parse($validated['due_date']),
+                // Zéro tolérance : les montants doivent correspondre exactement
+                // (CLAUDE.md §7).
+                toleranceCents: 0,
+                toOverridesByLineId: $request->toOverridesByLineId(),
+            );
 
-        $auditLogger->log(
-            userId: $request->user()->id,
-            action: 'campaign.created',
-            object: $result->campaign,
-            after: ['period' => $result->campaign->period_label, 'status' => $result->campaign->status, 'supplier_ids' => $result->campaign->requests->pluck('supplier_id')->all()],
-        );
+            $auditLogger->log(
+                userId: $request->user()->id,
+                action: 'campaign.created',
+                object: $result->campaign,
+                after: ['period' => $result->campaign->period_label, 'status' => $result->campaign->status, 'supplier_ids' => $result->campaign->requests->pluck('supplier_id')->all()],
+            );
 
-        $skipped = $invitationService->sendForCampaign(
-            $result,
-            customSubject: $validated['subject'] ?? null,
-            customMessage: $validated['message'] ?? null,
-            ccEmails: $this->parseEmailList($validated['cc_emails'] ?? null),
-        );
+            $skipped = $invitationService->sendForCampaign(
+                $result,
+                customSubject: $validated['subject'] ?? null,
+                customMessage: $validated['message'] ?? null,
+                ccEmails: $this->parseEmailList($validated['cc_emails'] ?? null),
+            );
 
-        $result->campaign->update(['status' => 'open']);
+            $result->campaign->update(['status' => 'open']);
+
+            return [$result, $skipped];
+        });
 
         $sentCount = $result->campaign->requests->count() - count($skipped);
         $status = "Campagne créée : {$sentCount} invitation(s) envoyée(s).";
