@@ -4,11 +4,13 @@ use App\Mail\LineMessageMail;
 use App\Mail\LineMessageReceivedMail;
 use App\Models\CirculationLine;
 use App\Models\CirculationLineMessage;
+use App\Models\CirculationLineMessageAttachment;
 use App\Models\CirculationRequest;
 use App\Models\Entity;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Services\Campaign\TokenGenerator;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 
 function createLineForConversation(string $status = 'ECART_A_JUSTIFIER'): CirculationLine
@@ -94,6 +96,28 @@ it('permet au fournisseur de répondre et notifie en interne sans bloquer sa pag
     expect(CirculationLineMessage::where('line_id', $line->id)->where('sender', 'fournisseur')->count())->toBe(1);
 
     Mail::assertSent(LineMessageReceivedMail::class);
+});
+
+it('permet de joindre plusieurs fichiers à un même mail', function () {
+    Mail::fake();
+
+    $user = User::factory()->create();
+    $line = createLineForConversation();
+
+    $response = $this->actingAs($user)->post(route('reconciliation.message.send', $line), [
+        'to_email' => 'contact@fournisseur.example',
+        'subject' => 'Précision demandée',
+        'message' => 'Merci de joindre vos deux relevés.',
+        'attachments' => [
+            UploadedFile::fake()->create('releve1.pdf', 10, 'application/pdf'),
+            UploadedFile::fake()->create('releve2.pdf', 10, 'application/pdf'),
+        ],
+    ]);
+
+    $response->assertRedirect(route('reconciliation.index', ['request_id' => $line->request_id]));
+
+    $message = CirculationLineMessage::where('line_id', $line->id)->where('sender', 'interne')->firstOrFail();
+    expect(CirculationLineMessageAttachment::where('message_id', $message->id)->count())->toBe(2);
 });
 
 it('garde les boutons expliquer et non expliqué disponibles même après un mail envoyé', function () {

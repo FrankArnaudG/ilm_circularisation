@@ -6,6 +6,7 @@ use App\Mail\LineMessageMail;
 use App\Mail\LineMessageReceivedMail;
 use App\Models\CirculationLine;
 use App\Models\CirculationLineMessage;
+use App\Models\CirculationLineMessageAttachment;
 use App\Models\File;
 use App\Models\User;
 use App\Services\Campaign\TokenGenerator;
@@ -34,25 +35,27 @@ class LineConversationService
         'image/jpeg',
     ];
 
+    /**
+     * @param  array<int, UploadedFile>  $attachments
+     */
     public function sendMessage(
         CirculationLine $line,
         User $author,
         string $toEmail,
         string $subject,
         string $body,
-        ?UploadedFile $attachment = null,
+        array $attachments = [],
     ): CirculationLineMessage {
         $line->loadMissing('request.supplier', 'entity');
-
-        $fileId = $attachment !== null ? $this->storeAttachment($attachment, $line)->id : null;
 
         $message = CirculationLineMessage::create([
             'line_id' => $line->id,
             'sender' => 'interne',
             'author_user_id' => $author->id,
             'body' => $body,
-            'file_id' => $fileId,
         ]);
+
+        $this->attachFiles($message, $attachments, $line);
 
         $token = TokenGenerator::generate();
         $line->update(['conversation_token_hash' => $token->hash]);
@@ -67,7 +70,10 @@ class LineConversationService
         return $message;
     }
 
-    public function reply(string $token, string $body, ?UploadedFile $attachment = null): CirculationLine
+    /**
+     * @param  array<int, UploadedFile>  $attachments
+     */
+    public function reply(string $token, string $body, array $attachments = []): CirculationLine
     {
         $line = $this->findByToken($token);
 
@@ -77,15 +83,14 @@ class LineConversationService
             ]);
         }
 
-        $fileId = $attachment !== null ? $this->storeAttachment($attachment, $line)->id : null;
-
-        CirculationLineMessage::create([
+        $message = CirculationLineMessage::create([
             'line_id' => $line->id,
             'sender' => 'fournisseur',
             'author_user_id' => null,
             'body' => $body,
-            'file_id' => $fileId,
         ]);
+
+        $this->attachFiles($message, $attachments, $line);
 
         // Même principe que PortalController::store() : la réponse du
         // fournisseur est déjà enregistrée ci-dessus, un échec de cette
@@ -105,9 +110,24 @@ class LineConversationService
 
     public function findByToken(string $token): ?CirculationLine
     {
-        return CirculationLine::with(['request.supplier', 'entity', 'messages.file', 'messages.author'])
+        return CirculationLine::with(['request.supplier', 'entity', 'messages.attachments.file', 'messages.author'])
             ->where('conversation_token_hash', TokenGenerator::hash($token))
             ->first();
+    }
+
+    /**
+     * @param  array<int, UploadedFile>  $attachments
+     */
+    private function attachFiles(CirculationLineMessage $message, array $attachments, CirculationLine $line): void
+    {
+        foreach ($attachments as $attachment) {
+            $file = $this->storeAttachment($attachment, $line);
+
+            CirculationLineMessageAttachment::create([
+                'message_id' => $message->id,
+                'file_id' => $file->id,
+            ]);
+        }
     }
 
     private function storeAttachment(UploadedFile $uploadedFile, CirculationLine $line): File

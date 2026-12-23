@@ -68,6 +68,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/rapprochement/{line}/piece/apercu', [ReconciliationController::class, 'viewFile'])->name('reconciliation.view-file');
     Route::get('/rapprochement/{line}/mail/previsualiser', [ReconciliationController::class, 'messageCompose'])->name('reconciliation.message.compose');
     Route::post('/rapprochement/{line}/mail', [ReconciliationController::class, 'sendMessage'])->name('reconciliation.message.send');
+    Route::get('/rapprochement/pieces/{attachment}', [ReconciliationController::class, 'downloadMessageAttachment'])->name('reconciliation.message.attachment.download');
 
     Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
 });
@@ -80,6 +81,7 @@ Route::middleware('throttle:20,1')->group(function () {
 
     Route::get('/conversation/{token}', [LineConversationController::class, 'show'])->name('line-conversation.show');
     Route::post('/conversation/{token}', [LineConversationController::class, 'store'])->name('line-conversation.store');
+    Route::get('/conversation/{token}/pieces/{attachment}', [LineConversationController::class, 'downloadAttachment'])->name('line-conversation.attachment.download');
 });
 
 require __DIR__.'/auth.php';

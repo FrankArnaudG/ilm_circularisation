@@ -5,11 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Un message du ticket de conversation ouvert sur un écart (CirculationLine)
  * pour échanger librement avec le fournisseur par mail, en plus (et jamais
- * à la place) des actions Expliquer/Non expliqué.
+ * à la place) des actions Expliquer/Non expliqué. Peut porter plusieurs
+ * pièces jointes (voir CirculationLineMessageAttachment).
  */
 class CirculationLineMessage extends Model
 {
@@ -23,7 +25,6 @@ class CirculationLineMessage extends Model
         'sender',
         'author_user_id',
         'body',
-        'file_id',
     ];
 
     public function line(): BelongsTo
@@ -36,8 +37,8 @@ class CirculationLineMessage extends Model
         return $this->belongsTo(User::class, 'author_user_id');
     }
 
-    public function file(): BelongsTo
+    public function attachments(): HasMany
     {
-        return $this->belongsTo(File::class);
+        return $this->hasMany(CirculationLineMessageAttachment::class, 'message_id');
     }
 }

@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CirculationLineMessageAttachment;
 use App\Services\Reconciliation\LineConversationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Portail public du ticket de conversation ouvert sur un écart (voir
@@ -41,15 +44,25 @@ class LineConversationController extends Controller
 
         $validated = $request->validate([
             'body' => ['required', 'string', 'max:5000'],
-            'file' => ['nullable', 'file', 'max:10240'],
+            'attachments' => ['nullable', 'array'],
+            'attachments.*' => ['file', 'max:10240'],
         ], [
             'body.required' => 'Merci de saisir un message avant d\'envoyer.',
         ]);
 
-        $service->reply($token, $validated['body'], $request->file('file'));
+        $service->reply($token, $validated['body'], $request->file('attachments', []));
 
         return redirect()
             ->route('line-conversation.show', $token)
             ->with('status', 'Votre message a bien été envoyé.');
+    }
+
+    public function downloadAttachment(string $token, CirculationLineMessageAttachment $attachment, LineConversationService $service): StreamedResponse
+    {
+        $line = $service->findByToken($token);
+
+        abort_if($line === null || $attachment->message->line_id !== $line->id, 404);
+
+        return Storage::disk('local')->download($attachment->file->storage_key, $attachment->file->original_name);
     }
 }

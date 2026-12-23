@@ -48,38 +48,68 @@
                         placeholder="Rédigez votre message au fournisseur..."
                         class="block w-full border-0 focus:ring-0 text-sm text-gray-900 dark:text-gray-100 dark:bg-gray-800 resize-none p-0"></textarea>
 
-                    <div x-data="{ fileName: null }" class="mt-4 pt-4 border-t border-dashed border-gray-200 dark:border-gray-700">
-                        <div class="flex items-center gap-3">
-                            <label for="file"
-                                class="shrink-0 cursor-pointer rounded-md bg-brand-50 dark:bg-brand-900/30 px-4 py-2 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-900/50">
-                                Joindre un fichier
-                            </label>
-                            <span class="text-sm text-gray-500 dark:text-gray-400"
-                                x-text="fileName ?? 'Aucun fichier sélectionné'"></span>
+                    <div x-data="{
+                            files: [],
+                            addFiles(event) {
+                                this.files = [...this.files, ...Array.from(event.target.files)];
+                                this.syncInput();
+                            },
+                            removeFile(index) {
+                                this.files.splice(index, 1);
+                                this.syncInput();
+                            },
+                            syncInput() {
+                                const dt = new DataTransfer();
+                                this.files.forEach(file => dt.items.add(file));
+                                this.$refs.fileInput.files = dt.files;
+                            },
+                        }" class="mt-2">
+                        <div x-show="files.length > 0" x-cloak class="flex flex-wrap gap-2 mb-3">
+                            <template x-for="(file, index) in files" :key="file.name + file.size">
+                                <span :title="file.name"
+                                    class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 rounded-full bg-gray-100 dark:bg-gray-700 text-xs text-gray-600 dark:text-gray-300">
+                                    <svg class="h-3.5 w-3.5 shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 3a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5H7z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 3v5h5" />
+                                    </svg>
+                                    <button type="button" @click="removeFile(index)" aria-label="Retirer ce fichier"
+                                        class="rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 p-0.5">
+                                        <svg class="h-3 w-3" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                </span>
+                            </template>
                         </div>
-                        <input type="file" id="file" name="file" form="message-form"
-                            @change="fileName = $event.target.files[0]?.name ?? null" class="sr-only">
-                    </div>
 
-                    <div
-                        class="mt-4 pt-4 border-t border-dashed border-gray-200 dark:border-gray-700 text-sm text-gray-500 dark:text-gray-400 space-y-2">
-                        <p>Fournisseur concerné : <strong
-                                class="text-gray-700 dark:text-gray-300">{{ $line->request->supplier->unified_name }}</strong></p>
-                        <p>Un lien sécurisé permettant de répondre sera automatiquement ajouté à votre message.</p>
+                        <div class="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-700">
+                            <div class="flex items-center gap-2">
+                                <x-primary-button form="message-form">Envoyer le mail</x-primary-button>
+                                <label for="file" aria-label="Joindre un ou plusieurs fichiers"
+                                    class="inline-flex items-center justify-center h-9 w-9 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer">
+                                    <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 10-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                                    </svg>
+                                </label>
+                                <input type="file" id="file" name="attachments[]" form="message-form" multiple
+                                    x-ref="fileInput" @change="addFiles($event)" class="sr-only">
+                            </div>
+                            <a href="{{ route('reconciliation.index', ['request_id' => $line->request_id]) }}"
+                                class="text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                                Annuler
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
 
+            <p class="text-sm text-gray-500 dark:text-gray-400">
+                Fournisseur concerné : <strong class="text-gray-700 dark:text-gray-300">{{ $line->request->supplier->unified_name }}</strong>
+                — un lien sécurisé permettant de répondre sera automatiquement ajouté à votre message.
+            </p>
+
             <form id="message-form" method="POST" action="{{ route('reconciliation.message.send', $line) }}" enctype="multipart/form-data">
                 @csrf
-
-                <div class="flex items-center gap-4">
-                    <x-primary-button>Envoyer le mail</x-primary-button>
-                    <a href="{{ route('reconciliation.index', ['request_id' => $line->request_id]) }}"
-                        class="text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
-                        Annuler
-                    </a>
-                </div>
             </form>
 
         </div>

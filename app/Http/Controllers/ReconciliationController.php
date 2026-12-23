@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BalanceImport;
 use App\Models\CirculationLine;
+use App\Models\CirculationLineMessageAttachment;
 use App\Models\Entity;
 use App\Models\Supplier;
 use App\Services\Audit\AuditLogger;
@@ -62,7 +63,7 @@ class ReconciliationController extends Controller
         $entityFilter = $request->filled('entity_id') ? $request->query('entity_id') : null;
         $gapFilter = $request->filled('ecart') ? $request->query('ecart') : null;
 
-        $query = CirculationLine::with('request.supplier', 'entity', 'file', 'messages')
+        $query = CirculationLine::with('request.supplier', 'entity', 'file', 'messages.attachments.file')
             ->whereIn('status', self::DECLARED_STATUSES);
 
         if (in_array($statusFilter, self::DECLARED_STATUSES, true)) {
@@ -248,7 +249,8 @@ class ReconciliationController extends Controller
             'to_email' => ['required', 'email'],
             'subject' => ['required', 'string', 'max:255'],
             'message' => ['required', 'string', 'max:5000'],
-            'file' => ['nullable', 'file', 'max:10240'],
+            'attachments' => ['nullable', 'array'],
+            'attachments.*' => ['file', 'max:10240'],
         ]);
 
         $service->sendMessage(
@@ -257,7 +259,7 @@ class ReconciliationController extends Controller
             toEmail: $validated['to_email'],
             subject: $validated['subject'],
             body: $validated['message'],
-            attachment: $request->file('file'),
+            attachments: $request->file('attachments', []),
         );
 
         $auditLogger->log(
@@ -270,6 +272,11 @@ class ReconciliationController extends Controller
         return redirect()
             ->route('reconciliation.index', ['request_id' => $line->request_id])
             ->with('status', 'Mail envoyé au fournisseur.');
+    }
+
+    public function downloadMessageAttachment(CirculationLineMessageAttachment $attachment): StreamedResponse
+    {
+        return Storage::disk('local')->download($attachment->file->storage_key, $attachment->file->original_name);
     }
 
     public function downloadFile(CirculationLine $line): StreamedResponse
