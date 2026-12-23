@@ -12,7 +12,8 @@ it('marque un écart comme expliqué avec une note interne', function () {
 
     $line->refresh();
     expect($line->status)->toBe('ECART_EXPLIQUE')
-        ->and($line->internal_note)->toBe('Virements en transit, confirmés par le fournisseur.');
+        ->and($line->internal_note)->toBe('Virements en transit, confirmés par le fournisseur.')
+        ->and($line->qualification)->toBe('EXPLIQUE');
 });
 
 it('marque un écart comme non expliqué avec une note interne', function () {
@@ -22,7 +23,8 @@ it('marque un écart comme non expliqué avec une note interne', function () {
 
     $line->refresh();
     expect($line->status)->toBe('ECART_NON_EXPLIQUE')
-        ->and($line->internal_note)->toBe('Aucune pièce justificative reçue.');
+        ->and($line->internal_note)->toBe('Aucune pièce justificative reçue.')
+        ->and($line->qualification)->toBe('NON_EXPLIQUE');
 });
 
 it('refuse d\'expliquer une ligne qui n\'est pas en écart à justifier', function () {
@@ -51,6 +53,19 @@ it('valide une ligne expliquée', function () {
     app(ReconciliationReviewService::class)->validate($line, $user);
 
     expect($line->refresh()->status)->toBe('VALIDE');
+});
+
+it('conserve la qualification (expliqué/non expliqué) après validation', function () {
+    $user = User::factory()->create();
+    $line = CirculationLine::factory()->create(['status' => 'ECART_A_JUSTIFIER']);
+
+    $service = app(ReconciliationReviewService::class);
+    $service->markUnexplained($line, 'Aucune pièce justificative reçue.');
+    $service->validate($line->refresh(), $user);
+
+    $line->refresh();
+    expect($line->status)->toBe('VALIDE')
+        ->and($line->qualification)->toBe('NON_EXPLIQUE');
 });
 
 it('refuse de valider une ligne encore en écart à justifier', function () {

@@ -25,6 +25,7 @@ class CirculationLine extends Model
         'file_id',
         'comment',
         'internal_note',
+        'qualification',
         'validated_by',
         'validated_at',
     ];

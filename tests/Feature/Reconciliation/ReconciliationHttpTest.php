@@ -41,6 +41,23 @@ it('redirige un invité vers la connexion', function () {
     $this->get(route('reconciliation.index'))->assertRedirect(route('login'));
 });
 
+it('affiche encore le bouton de détail et le badge de qualification une fois la ligne validée', function () {
+    $user = User::factory()->create();
+    $line = createDeclaredLine('VALIDE');
+    $line->update(['qualification' => 'NON_EXPLIQUE', 'internal_note' => 'Aucune pièce justificative reçue.']);
+
+    $response = $this->actingAs($user)->get(route('reconciliation.index'));
+
+    $response->assertOk()
+        ->assertSee('Voir le détail de la déclaration du fournisseur', escape: false)
+        ->assertSee('Non expliqué');
+
+    // La note interne ne doit apparaître qu'une seule fois (dans le détail/
+    // modale, affichée au clic) : jamais dupliquée directement dans la
+    // colonne Actions, visible sans ouvrir le détail.
+    expect(substr_count($response->getContent(), 'Aucune pièce justificative reçue.'))->toBe(1);
+});
+
 it('filtre sur une seule demande via request_id (lien de la notification interne)', function () {
     $user = User::factory()->create();
     $targetLine = createDeclaredLine('ECART_A_JUSTIFIER', gap: 10150562);

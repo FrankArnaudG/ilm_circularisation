@@ -37,7 +37,16 @@
             <dd class="text-gray-900 dark:text-gray-100">{{ \App\Support\Money::formatEuros($line->gap ?? 0) }}</dd>
 
             <dt class="text-gray-500 dark:text-gray-400">Statut</dt>
-            <dd class="text-gray-900 dark:text-gray-100">{{ $line->status }}</dd>
+            <dd class="text-gray-900 dark:text-gray-100">
+                {{ match ($line->status) {
+                    'ECART_A_JUSTIFIER' => 'Écart à justifier',
+                    'ECART_EXPLIQUE' => 'Écart expliqué',
+                    'ECART_NON_EXPLIQUE' => 'Écart non expliqué',
+                    'RECIPROQUE' => 'Réciproque',
+                    'VALIDE' => 'Validé',
+                    default => $line->status,
+                } }}
+            </dd>
 
             <dt class="text-gray-500 dark:text-gray-400">Commentaire du fournisseur</dt>
             <dd class="text-gray-900 dark:text-gray-100 col-span-2">{{ $line->comment ?? '—' }}</dd>

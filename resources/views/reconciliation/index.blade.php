@@ -186,9 +186,9 @@
                                         {{ \App\Support\Money::formatEuros($line->gap ?? 0) }}
                                     </td>
                                     <td class="px-4 py-3 text-sm">
-                                        @if ($line->status === 'ECART_A_JUSTIFIER')
-                                            <div class="flex flex-col gap-2">
-                                                <div class="flex items-center gap-2">
+                                        <div class="flex flex-col gap-2">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                @if ($line->status === 'ECART_A_JUSTIFIER')
                                                     <button type="button" @click="noteMode = noteMode === 'explain' ? null : 'explain'"
                                                         class="px-2 py-1 text-xs rounded-md bg-status-success/10 text-status-success hover:bg-status-success/20">
                                                         Expliquer
@@ -197,7 +197,33 @@
                                                         class="px-2 py-1 text-xs rounded-md bg-status-danger/10 text-status-danger hover:bg-status-danger/20">
                                                         Non expliqué
                                                     </button>
+                                                @elseif (in_array($line->status, ['RECIPROQUE', 'ECART_EXPLIQUE', 'ECART_NON_EXPLIQUE']))
+                                                    <form method="POST" action="{{ route('reconciliation.validate', $line) }}">
+                                                        @csrf
+                                                        <button type="submit"
+                                                            class="px-2 py-1 text-xs rounded-md bg-brand-600 text-white hover:bg-brand-700">
+                                                            Valider
+                                                        </button>
+                                                    </form>
+                                                @endif
 
+                                                {{-- Badge de qualification : persiste même après validation (le
+                                                    statut, lui, devient "VALIDE" et perd cette information — voir
+                                                    la colonne qualification). Le texte de la note interne, lui,
+                                                    reste réservé au détail (modale), jamais affiché ici. --}}
+                                                @if ($line->qualification === 'EXPLIQUE')
+                                                    <span class="px-2 py-0.5 text-xs rounded-full bg-status-success/10 text-status-success font-medium">Expliqué</span>
+                                                @elseif ($line->qualification === 'NON_EXPLIQUE')
+                                                    <span class="px-2 py-0.5 text-xs rounded-full bg-status-danger/10 text-status-danger font-medium">Non expliqué</span>
+                                                @elseif ($line->status === 'RECIPROQUE')
+                                                    <span class="px-2 py-0.5 text-xs rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-medium">Réciproque</span>
+                                                @endif
+
+                                                @if ($line->status === 'VALIDE')
+                                                    <span class="px-2 py-0.5 text-xs rounded-full bg-brand-100 dark:bg-brand-900 text-brand-700 dark:text-brand-200 font-medium">Validé</span>
+                                                @endif
+
+                                                @if (in_array($line->status, ['ECART_A_JUSTIFIER', 'RECIPROQUE', 'ECART_EXPLIQUE', 'ECART_NON_EXPLIQUE', 'VALIDE']))
                                                     <button type="button" @click="detailsOpen = true" aria-label="Voir le détail de la déclaration du fournisseur"
                                                         class="inline-flex items-center justify-center p-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700">
                                                         <svg class="h-4 w-4" stroke="currentColor" fill="none" viewBox="0 0 24 24">
@@ -205,8 +231,10 @@
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                                         </svg>
                                                     </button>
-                                                </div>
+                                                @endif
+                                            </div>
 
+                                            @if ($line->status === 'ECART_A_JUSTIFIER')
                                                 <form x-show="noteMode === 'explain'" x-cloak method="POST"
                                                     action="{{ route('reconciliation.explain', $line) }}" class="flex flex-col gap-2">
                                                     @csrf
@@ -222,35 +250,11 @@
                                                         class="text-xs rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"></textarea>
                                                     <button type="submit" class="self-start px-2 py-1 text-xs rounded-md bg-brand-600 text-white">Confirmer</button>
                                                 </form>
-                                            </div>
+                                            @endif
+                                        </div>
 
+                                        @if (in_array($line->status, ['ECART_A_JUSTIFIER', 'RECIPROQUE', 'ECART_EXPLIQUE', 'ECART_NON_EXPLIQUE', 'VALIDE']))
                                             @include('reconciliation._declaration-details-modal', ['line' => $line])
-                                        @elseif (in_array($line->status, ['RECIPROQUE', 'ECART_EXPLIQUE', 'ECART_NON_EXPLIQUE']))
-                                            <div class="flex items-center gap-2">
-                                                <form method="POST" action="{{ route('reconciliation.validate', $line) }}">
-                                                    @csrf
-                                                    <button type="submit"
-                                                        class="px-2 py-1 text-xs rounded-md bg-brand-600 text-white hover:bg-brand-700">
-                                                        Valider
-                                                    </button>
-                                                </form>
-
-                                                <button type="button" @click="detailsOpen = true" aria-label="Voir le détail de la déclaration du fournisseur"
-                                                    class="inline-flex items-center justify-center p-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700">
-                                                    <svg class="h-4 w-4" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                    </svg>
-                                                </button>
-                                            </div>
-
-                                            @include('reconciliation._declaration-details-modal', ['line' => $line])
-                                        @else
-                                            <span class="text-xs text-gray-400 italic">—</span>
-                                        @endif
-
-                                        @if ($line->internal_note)
-                                            <p class="mt-1 text-xs text-gray-500 italic">{{ $line->internal_note }}</p>
                                         @endif
                                     </td>
                                 </tr>

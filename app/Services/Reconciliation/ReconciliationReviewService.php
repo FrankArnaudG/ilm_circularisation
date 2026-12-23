@@ -17,14 +17,14 @@ class ReconciliationReviewService
     {
         $this->assertStatus($line, ['ECART_A_JUSTIFIER'], 'Seul un écart à justifier peut être marqué comme expliqué.');
 
-        $line->update(['status' => 'ECART_EXPLIQUE', 'internal_note' => $internalNote]);
+        $line->update(['status' => 'ECART_EXPLIQUE', 'internal_note' => $internalNote, 'qualification' => 'EXPLIQUE']);
     }
 
     public function markUnexplained(CirculationLine $line, string $internalNote): void
     {
         $this->assertStatus($line, ['ECART_A_JUSTIFIER'], 'Seul un écart à justifier peut être marqué comme non expliqué.');
 
-        $line->update(['status' => 'ECART_NON_EXPLIQUE', 'internal_note' => $internalNote]);
+        $line->update(['status' => 'ECART_NON_EXPLIQUE', 'internal_note' => $internalNote, 'qualification' => 'NON_EXPLIQUE']);
     }
 
     public function validate(CirculationLine $line, User $user): void
