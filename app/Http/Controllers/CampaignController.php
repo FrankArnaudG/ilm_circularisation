@@ -25,13 +25,45 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CampaignController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        // Par défaut, seules les campagnes en cours sont affichées : une
+        // fois clôturées, elles encombreraient la liste de travail
+        // quotidienne. L'utilisateur peut choisir "closed" ou "all".
+        $status = $request->query('status', 'open');
+        $supplier = trim((string) $request->query('supplier', ''));
+        $dateFrom = $request->query('date_from');
+        $dateTo = $request->query('date_to');
+
+        $query = Campaign::withCount('requests')
+            ->with('requests.supplier:id,unified_name');
+
+        if (in_array($status, ['open', 'closed'], true)) {
+            $query->where('status', $status);
+        }
+
+        if ($supplier !== '') {
+            $query->whereHas('requests.supplier', function ($q) use ($supplier) {
+                $q->where('unified_name', 'like', '%'.$supplier.'%');
+            });
+        }
+
+        if ($dateFrom) {
+            $query->whereDate('cutoff_date', '>=', $dateFrom);
+        }
+
+        if ($dateTo) {
+            $query->whereDate('cutoff_date', '<=', $dateTo);
+        }
+
         return view('campaigns.index', [
-            // Fournisseur(s) affichés dans la liste (à la place de la
-            // période, qui peut désormais en couvrir plusieurs par
-            // campagne) : chargés ici pour éviter le N+1 dans la vue.
-            'campaigns' => Campaign::withCount('requests')->with('requests.supplier:id,unified_name')->latest('id')->paginate(20),
+            'campaigns' => $query->latest('id')->paginate(20)->withQueryString(),
+            'filters' => [
+                'status' => $status,
+                'supplier' => $supplier,
+                'date_from' => $dateFrom,
+                'date_to' => $dateTo,
+            ],
         ]);
     }
 

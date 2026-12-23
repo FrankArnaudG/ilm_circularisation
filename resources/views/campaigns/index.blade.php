@@ -15,6 +15,48 @@
                 </a>
             </div>
 
+            <form method="GET" action="{{ route('campaigns.index') }}"
+                class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg p-4 flex flex-wrap items-end gap-4">
+                <div>
+                    <label for="status" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Statut</label>
+                    <select id="status" name="status"
+                        class="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 text-sm">
+                        <option value="open" @selected($filters['status'] === 'open')>Ouvertes</option>
+                        <option value="closed" @selected($filters['status'] === 'closed')>Clôturées</option>
+                        <option value="all" @selected($filters['status'] === 'all')>Toutes</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="supplier" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Fournisseur</label>
+                    <input type="text" id="supplier" name="supplier" value="{{ $filters['supplier'] }}" placeholder="Nom du fournisseur"
+                        class="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 text-sm">
+                </div>
+
+                <div>
+                    <label for="date_from" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Date d'arrêté du</label>
+                    <input type="date" id="date_from" name="date_from" value="{{ $filters['date_from'] }}"
+                        class="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 text-sm">
+                </div>
+
+                <div>
+                    <label for="date_to" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">au</label>
+                    <input type="date" id="date_to" name="date_to" value="{{ $filters['date_to'] }}"
+                        class="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 text-sm">
+                </div>
+
+                <div class="flex gap-2">
+                    <button type="submit"
+                        class="inline-flex items-center px-4 py-2 bg-gray-800 dark:bg-gray-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-900">
+                        Filtrer
+                    </button>
+                    <a href="{{ route('campaigns.index') }}"
+                        class="inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md font-semibold text-xs text-gray-600 dark:text-gray-300 uppercase tracking-widest hover:bg-gray-50 dark:hover:bg-gray-700">
+                        Réinitialiser
+                    </a>
+                </div>
+            </form>
+
             <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
                 @if ($campaigns->isEmpty())
                     <p class="p-6 text-sm text-gray-500 dark:text-gray-400">Aucune campagne pour l'instant.</p>
