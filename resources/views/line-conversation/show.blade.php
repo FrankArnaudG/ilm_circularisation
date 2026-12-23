@@ -8,8 +8,8 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body class="bg-gray-50 dark:bg-gray-900 min-h-screen">
-    <header class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+<body class="bg-gray-50 dark:bg-gray-900 h-screen flex flex-col overflow-hidden">
+    <header class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shrink-0">
         <div class="max-w-3xl mx-auto px-4 py-4 flex items-center gap-2">
             <span class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-brand-600 text-white">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -21,25 +21,25 @@
         </div>
     </header>
 
-    <main class="max-w-3xl mx-auto px-4 py-10">
-        <div class="bg-white dark:bg-gray-800 shadow-sm rounded-xl overflow-hidden">
-            <div class="px-6 py-6 border-b border-gray-100 dark:border-gray-700">
-                <h1 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
+    <main class="max-w-3xl w-full mx-auto px-4 py-6 flex-1 min-h-0 flex flex-col overflow-hidden">
+        <div class="bg-white dark:bg-gray-800 shadow-sm rounded-xl overflow-hidden flex flex-col flex-1 min-h-0">
+            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
+                <h1 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
                     Conversation - {{ $line->request->supplier->unified_name }}
                 </h1>
-                <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                     Entité concernée : <strong class="text-gray-700 dark:text-gray-300">{{ $line->entity->name }}</strong>
                 </p>
             </div>
 
             @if (session('status'))
-                <div class="mx-6 mt-6 rounded-md border border-green-300 bg-green-50 dark:bg-green-900/20 px-4 py-3 text-sm text-green-800 dark:text-green-200">
+                <div class="mx-6 mt-4 rounded-md border border-green-300 bg-green-50 dark:bg-green-900/20 px-4 py-3 text-sm text-green-800 dark:text-green-200 shrink-0">
                     {{ session('status') }}
                 </div>
             @endif
 
             @if ($errors->any())
-                <div class="mx-6 mt-6 rounded-md border border-status-danger/30 bg-red-50 dark:bg-red-900/20 px-4 py-3">
+                <div class="mx-6 mt-4 rounded-md border border-status-danger/30 bg-red-50 dark:bg-red-900/20 px-4 py-3 shrink-0">
                     <ul class="list-disc list-inside text-sm text-status-danger">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
@@ -48,26 +48,33 @@
                 </div>
             @endif
 
-            <div class="p-6 space-y-4">
+            <!-- Fil de la conversation : défilement interne uniquement, pour
+                 que la zone de réponse reste toujours visible même quand
+                 l'historique s'allonge. -->
+            <div x-data x-ref="thread" x-init="$nextTick(() => $refs.thread.scrollTop = $refs.thread.scrollHeight)"
+                class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-3 bg-gray-50 dark:bg-gray-900/40">
                 @forelse ($line->messages as $message)
-                    <div class="rounded-lg border p-4 {{ $message->sender === 'fournisseur' ? 'border-brand-200 bg-brand-50 dark:border-brand-800 dark:bg-brand-900/20' : 'border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/40' }}">
-                        <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
-                            {{ $message->sender === 'fournisseur' ? 'Vous' : 'Notre équipe comptable' }}
-                            <span class="font-normal">· {{ $message->created_at->format('d/m/Y H:i') }}</span>
-                        </p>
-                        <p class="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line">{{ $message->body }}</p>
-                        @if ($message->attachments->isNotEmpty())
-                            <div class="mt-2 flex flex-wrap gap-2">
-                                @foreach ($message->attachments as $attachment)
-                                    <a href="{{ route('line-conversation.attachment.download', [$token, $attachment]) }}"
-                                        title="{{ $attachment->file->original_name }}"
-                                        class="inline-flex items-center gap-2 max-w-[260px] pl-3 pr-3 py-1.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs hover:bg-gray-50 dark:hover:bg-gray-700">
-                                        <span class="truncate font-semibold text-brand-700 dark:text-brand-300">{{ $attachment->file->original_name }}</span>
-                                        <span class="shrink-0 text-gray-500 dark:text-gray-400">({{ number_format($attachment->file->size / 1024, 0) }} Ko)</span>
-                                    </a>
-                                @endforeach
-                            </div>
-                        @endif
+                    @php $isSupplier = $message->sender === 'fournisseur'; @endphp
+                    <div class="flex {{ $isSupplier ? 'justify-end' : 'justify-start' }}">
+                        <div class="max-w-[85%] rounded-lg px-4 py-2.5 shadow-sm {{ $isSupplier ? 'bg-brand-600 text-white' : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200' }}">
+                            <p class="text-xs font-semibold mb-1 {{ $isSupplier ? 'text-brand-100' : 'text-gray-500 dark:text-gray-400' }}">
+                                {{ $isSupplier ? 'Vous' : 'Notre équipe comptable' }}
+                                <span class="font-normal">· {{ $message->created_at->format('d/m/Y H:i') }}</span>
+                            </p>
+                            <p class="text-sm whitespace-pre-line">{{ $message->body }}</p>
+                            @if ($message->attachments->isNotEmpty())
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    @foreach ($message->attachments as $attachment)
+                                        <a href="{{ route('line-conversation.attachment.download', [$token, $attachment]) }}"
+                                            title="{{ $attachment->file->original_name }}"
+                                            class="inline-flex items-center gap-2 max-w-[220px] pl-3 pr-3 py-1 rounded-md text-xs {{ $isSupplier ? 'bg-brand-700/60 hover:bg-brand-700' : 'bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600' }}">
+                                            <span class="truncate font-semibold {{ $isSupplier ? 'text-white' : 'text-brand-700 dark:text-brand-300' }}">{{ $attachment->file->original_name }}</span>
+                                            <span class="shrink-0 {{ $isSupplier ? 'text-brand-100' : 'text-gray-500 dark:text-gray-400' }}">({{ number_format($attachment->file->size / 1024, 0) }} Ko)</span>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
                     </div>
                 @empty
                     <p class="text-sm text-gray-500 dark:text-gray-400">Aucun message pour le moment.</p>
@@ -75,16 +82,10 @@
             </div>
 
             <form method="POST" action="{{ route('line-conversation.store', $token) }}" enctype="multipart/form-data"
-                class="p-6 border-t border-gray-100 dark:border-gray-700 space-y-4">
-                @csrf
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1" for="body">
-                        Votre réponse
-                    </label>
-                    <textarea id="body" name="body" rows="4" required
-                        class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-brand-500 focus:ring-brand-500"></textarea>
-                </div>
+                class="p-4 border-t border-gray-100 dark:border-gray-700 space-y-3 shrink-0 bg-white dark:bg-gray-800">
+                <label class="sr-only" for="body">Votre réponse</label>
+                <textarea id="body" name="body" rows="2" required placeholder="Écrivez votre réponse..."
+                    class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-brand-500 focus:ring-brand-500 resize-none"></textarea>
 
                 <div x-data="{
                         files: [],
@@ -136,7 +137,7 @@
             </form>
         </div>
 
-        <p class="mt-6 text-center text-xs text-gray-400 dark:text-gray-500">
+        <p class="mt-3 shrink-0 text-center text-xs text-gray-400 dark:text-gray-500">
             Ce lien est strictement personnel et confidentiel. Vos données sont transmises de façon sécurisée.
         </p>
     </main>

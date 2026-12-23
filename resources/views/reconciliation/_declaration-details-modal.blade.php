@@ -82,26 +82,31 @@
         @if ($line->messages->isNotEmpty())
             <div class="mt-5 pt-4 border-t border-gray-100 dark:border-gray-700">
                 <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Conversation par mail</h4>
-                <div class="space-y-2 max-h-48 overflow-auto">
+                <div x-data x-ref="internalThread"
+                    x-init="$nextTick(() => $refs.internalThread.scrollTop = $refs.internalThread.scrollHeight)"
+                    class="space-y-2 max-h-56 overflow-y-auto rounded-md bg-gray-50 dark:bg-gray-900/40 p-3">
                     @foreach ($line->messages as $message)
-                        <div class="rounded-md border border-gray-200 dark:border-gray-700 px-3 py-2">
-                            <p class="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                                {{ $message->sender === 'fournisseur' ? 'Fournisseur' : 'Nous' }}
-                                <span class="font-normal">· {{ $message->created_at->format('d/m/Y H:i') }}</span>
-                            </p>
-                            <p class="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line">{{ $message->body }}</p>
-                            @if ($message->attachments->isNotEmpty())
-                                <div class="mt-2 flex flex-wrap gap-2">
-                                    @foreach ($message->attachments as $attachment)
-                                        <a href="{{ route('reconciliation.message.attachment.download', $attachment) }}" data-no-swup
-                                            title="{{ $attachment->file->original_name }}"
-                                            class="inline-flex items-center gap-2 max-w-[260px] pl-3 pr-3 py-1.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs hover:bg-gray-50 dark:hover:bg-gray-700">
-                                            <span class="truncate font-semibold text-brand-700 dark:text-brand-300">{{ $attachment->file->original_name }}</span>
-                                            <span class="shrink-0 text-gray-500 dark:text-gray-400">({{ number_format($attachment->file->size / 1024, 0) }} Ko)</span>
-                                        </a>
-                                    @endforeach
-                                </div>
-                            @endif
+                        @php $isStaff = $message->sender !== 'fournisseur'; @endphp
+                        <div class="flex {{ $isStaff ? 'justify-end' : 'justify-start' }}">
+                            <div class="max-w-[85%] rounded-lg px-3 py-2 shadow-sm {{ $isStaff ? 'bg-brand-600 text-white' : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200' }}">
+                                <p class="text-xs font-semibold mb-0.5 {{ $isStaff ? 'text-brand-100' : 'text-gray-500 dark:text-gray-400' }}">
+                                    {{ $isStaff ? 'Nous' : 'Fournisseur' }}
+                                    <span class="font-normal">· {{ $message->created_at->format('d/m/Y H:i') }}</span>
+                                </p>
+                                <p class="text-sm whitespace-pre-line">{{ $message->body }}</p>
+                                @if ($message->attachments->isNotEmpty())
+                                    <div class="mt-2 flex flex-wrap gap-2">
+                                        @foreach ($message->attachments as $attachment)
+                                            <a href="{{ route('reconciliation.message.attachment.download', $attachment) }}" data-no-swup
+                                                title="{{ $attachment->file->original_name }}"
+                                                class="inline-flex items-center gap-2 max-w-[220px] pl-3 pr-3 py-1 rounded-md text-xs {{ $isStaff ? 'bg-brand-700/60 hover:bg-brand-700' : 'bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600' }}">
+                                                <span class="truncate font-semibold {{ $isStaff ? 'text-white' : 'text-brand-700 dark:text-brand-300' }}">{{ $attachment->file->original_name }}</span>
+                                                <span class="shrink-0 {{ $isStaff ? 'text-brand-100' : 'text-gray-500 dark:text-gray-400' }}">({{ number_format($attachment->file->size / 1024, 0) }} Ko)</span>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
                         </div>
                     @endforeach
                 </div>
