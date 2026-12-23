@@ -4,18 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreBalanceFileImportRequest;
 use App\Http\Requests\StoreManualBalanceLineRequest;
+use App\Http\Requests\StoreMultiSupplierBalanceFileImportRequest;
 use App\Models\AccountMapping;
 use App\Models\BalanceImport;
 use App\Models\BalanceLine;
 use App\Models\Entity;
 use App\Models\Supplier;
+use App\Services\BalanceImport\BalanceFileHeaderInspector;
 use App\Services\BalanceImport\BalanceImportService;
 use App\Services\BalanceImport\CsvBalanceFileReader;
 use App\Services\BalanceImport\ExcelBalanceFileReader;
 use App\Services\BalanceImport\FrenchAmountParser;
+use App\Services\BalanceImport\MultiSupplierImportPreview;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class BalanceImportController extends Controller
@@ -152,6 +156,136 @@ class BalanceImportController extends Controller
             periodStart: $periodStart->format('Y-m-d'),
             periodEnd: $periodEnd->format('Y-m-d'),
         );
+
+        return redirect()
+            ->route('balances.create')
+            ->with('status', "Balance importée pour {$entity->name} : {$import->lines->count()} ligne(s).");
+    }
+
+    /**
+     * Aperçu bloquant de l'import multi-fournisseurs (CLAUDE.md — rapprochement
+     * par SIRET) : rien n'est persisté ici. Le fichier est relu (colonne SIRET
+     * détectée par en-tête, optionnelle), chaque ligne résolue (SIRET puis
+     * AccountMapping existant en repli), et le résultat stocké en session le
+     * temps que l'utilisateur crée/choisisse/retire un fournisseur par ligne
+     * non résolue avant de confirmer (voir confirmMultiSupplierFile).
+     */
+    public function previewMultiSupplierFile(StoreMultiSupplierBalanceFileImportRequest $request): View
+    {
+        $entity = Entity::findOrFail($request->validated('entity_id'));
+
+        $file = $request->file('file');
+        $extension = strtolower($file->getClientOriginalExtension());
+        $path = $file->getRealPath();
+
+        $columnMapping = [
+            'account_code' => 0,
+            'label' => 1,
+            'debit_current' => 2,
+            'credit_current' => 3,
+            'debit_previous' => 4,
+            'credit_previous' => 5,
+        ];
+
+        $siretIndex = BalanceFileHeaderInspector::findColumnIndex($path, $extension, 'SIRET');
+
+        if ($siretIndex !== null) {
+            $columnMapping['siret'] = $siretIndex;
+        }
+
+        $rawRows = in_array($extension, ['xlsx', 'xls'], true)
+            ? ExcelBalanceFileReader::read($path, $columnMapping)
+            : CsvBalanceFileReader::read($path, $columnMapping);
+
+        $rows = MultiSupplierImportPreview::buildRows($entity, $rawRows);
+
+        $token = (string) Str::uuid();
+
+        session([
+            "balance_preview.{$token}" => [
+                'entity_id' => $entity->id,
+                'period_start' => $request->validated('period_start'),
+                'period_end' => $request->validated('period_end'),
+                'filename' => $file->getClientOriginalName(),
+                'rows' => $rows,
+            ],
+        ]);
+
+        return view('balance-imports.preview', [
+            'token' => $token,
+            'entity' => $entity,
+            'rows' => $rows,
+            'suppliers' => Supplier::orderBy('unified_name')->get(['id', 'unified_name']),
+        ]);
+    }
+
+    /**
+     * Confirme (ou refuse) l'import multi-fournisseurs : chaque ligne non
+     * retirée doit avoir un fournisseur résolu, sinon on revient à l'aperçu
+     * avec une erreur — jamais de ligne non rattachée enregistrée en
+     * silence, contrairement à l'import classique (storeFile).
+     */
+    public function confirmMultiSupplierFile(Request $request, BalanceImportService $service): RedirectResponse
+    {
+        $token = $request->string('token')->toString();
+        $data = session("balance_preview.{$token}");
+
+        if ($data === null) {
+            return redirect()
+                ->route('balances.create')
+                ->withErrors(['token' => "L'aperçu a expiré, merci de réimporter le fichier."]);
+        }
+
+        $resolutions = $request->input('resolutions', []);
+        $rows = [];
+        $supplierIdOverrides = [];
+
+        foreach ($data['rows'] as $index => $row) {
+            $resolution = $resolutions[$index] ?? [];
+            $excluded = filter_var($resolution['excluded'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+            if ($excluded) {
+                continue;
+            }
+
+            $supplierId = $resolution['supplier_id'] ?? null;
+
+            if (! $supplierId || ! Supplier::where('id', $supplierId)->exists()) {
+                return redirect()
+                    ->route('balances.create')
+                    ->withErrors(['resolutions' => "La ligne « {$row['label']} » n'est rattachée à aucun fournisseur : crée-le, choisis-en un existant, ou retire la ligne."]);
+            }
+
+            $rows[] = [
+                'account_code' => $row['account_code'],
+                'label' => $row['label'],
+                'debit_current' => $row['debit_current'],
+                'credit_current' => $row['credit_current'],
+                'debit_previous' => $row['debit_previous'],
+                'credit_previous' => $row['credit_previous'],
+            ];
+
+            if ($row['account_code'] !== '') {
+                $supplierIdOverrides[$row['account_code']] = (int) $supplierId;
+            }
+        }
+
+        $entity = Entity::findOrFail($data['entity_id']);
+        $periodStart = Carbon::createFromFormat('d/m/Y', $data['period_start']);
+        $periodEnd = Carbon::createFromFormat('d/m/Y', $data['period_end']);
+
+        $import = $service->import(
+            entity: $entity,
+            period: $periodEnd->format('Y-m'),
+            user: $request->user(),
+            filename: $data['filename'],
+            rows: $rows,
+            periodStart: $periodStart->format('Y-m-d'),
+            periodEnd: $periodEnd->format('Y-m-d'),
+            supplierIdOverrides: $supplierIdOverrides,
+        );
+
+        session()->forget("balance_preview.{$token}");
 
         return redirect()
             ->route('balances.create')

@@ -67,22 +67,34 @@ class ReferentialController extends Controller
             ->with('status', "Entité « {$name} » supprimée.");
     }
 
-    public function storeSupplier(Request $request): RedirectResponse
+    public function storeSupplier(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'unified_name' => ['required', 'string', 'max:255', 'unique:suppliers,unified_name'],
             'primary_email' => ['required', 'email'],
+            // Renseigné uniquement depuis l'écran d'aperçu de l'import
+            // multi-fournisseurs (création sans quitter l'écran) ; absent du
+            // formulaire Référentiel classique, d'où le nullable.
+            'siret' => ['nullable', new ValidSiretChecksum, 'unique:suppliers,siret'],
         ]);
 
         $supplier = Supplier::create([
             'unified_name' => $validated['unified_name'],
             'active' => true,
+            'siret' => $validated['siret'] ?? null,
         ]);
 
         $supplier->contacts()->create([
             'email' => $validated['primary_email'],
             'role' => 'primary',
         ]);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'id' => $supplier->id,
+                'unified_name' => $supplier->unified_name,
+            ], 201);
+        }
 
         return redirect()
             ->route('referentiel.index')

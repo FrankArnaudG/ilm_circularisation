@@ -73,6 +73,11 @@
                             class="whitespace-nowrap border-b-2 pb-3 text-sm font-medium">
                             Importer un fichier
                         </button>
+                        <button type="button" @click="mode = 'multi'"
+                            :class="mode === 'multi' ? 'border-brand-500 text-brand-600 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'"
+                            class="whitespace-nowrap border-b-2 pb-3 text-sm font-medium">
+                            Importer plusieurs fournisseurs
+                        </button>
                     </nav>
                 </div>
 
@@ -297,6 +302,69 @@
 
                         <div class="flex items-center gap-4">
                             <x-primary-button>Importer le fichier</x-primary-button>
+                        </div>
+                    </form>
+
+                </div>
+
+                <div class="p-6 text-gray-900 dark:text-gray-100" x-show="mode === 'multi'" x-cloak>
+
+                    @if ($entities->isEmpty())
+                        <p class="text-sm text-status-warning mb-4">
+                            Aucune entité n'est encore enregistrée dans le référentiel. Crée au
+                            moins une entité avant d'importer un fichier.
+                        </p>
+                    @endif
+
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                        Dépose un fichier CSV ou Excel représentant plusieurs fournisseurs (même
+                        format que « Importer un fichier », avec en plus une colonne SIRET
+                        optionnelle). Un écran d'aperçu s'affichera ensuite pour rattacher chaque
+                        ligne à un fournisseur (automatiquement par SIRET, sinon à toi de créer,
+                        choisir ou retirer la ligne) — impossible de valider tant qu'une ligne
+                        n'est pas résolue.
+                    </p>
+
+                    <form method="POST" action="{{ route('balances.import.multi.preview') }}" enctype="multipart/form-data"
+                        class="space-y-6">
+                        @csrf
+
+                        <div>
+                            <x-input-label for="multi_import_entity_id" value="Entité" />
+                            <select id="multi_import_entity_id" name="entity_id" required
+                                class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-brand-500 focus:ring-brand-500">
+                                <option value="">— Choisir une entité —</option>
+                                @foreach ($entities as $entity)
+                                    <option value="{{ $entity->id }}">{{ $entity->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <x-input-label for="multi_import_period_start" value="Période de début" />
+                                <x-text-input id="multi_import_period_start" name="period_start" type="text"
+                                    inputmode="numeric" maxlength="10" placeholder="jj/mm/aaaa"
+                                    pattern="\d{2}/\d{2}/\d{4}" oninput="maskFrenchDate(event)"
+                                    class="mt-1 block w-full" value="{{ $defaultPeriodStart }}" required />
+                            </div>
+                            <div>
+                                <x-input-label for="multi_import_period_end" value="Période de fin" />
+                                <x-text-input id="multi_import_period_end" name="period_end" type="text"
+                                    inputmode="numeric" maxlength="10" placeholder="jj/mm/aaaa"
+                                    pattern="\d{2}/\d{2}/\d{4}" oninput="maskFrenchDate(event)"
+                                    class="mt-1 block w-full" value="{{ $defaultPeriodEnd }}" required />
+                            </div>
+                        </div>
+
+                        <div>
+                            <x-input-label for="multi_import_file" value="Fichier (CSV ou Excel)" />
+                            <input id="multi_import_file" name="file" type="file" accept=".csv,.txt,.xlsx,.xls" required
+                                class="mt-1 block w-full text-sm text-gray-700 dark:text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-semibold file:uppercase file:tracking-widest file:bg-brand-50 dark:file:bg-brand-900/40 file:text-brand-700 dark:file:text-brand-300 hover:file:bg-brand-100" />
+                        </div>
+
+                        <div class="flex items-center gap-4">
+                            <x-primary-button>Aperçu du rapprochement</x-primary-button>
                         </div>
                     </form>
 

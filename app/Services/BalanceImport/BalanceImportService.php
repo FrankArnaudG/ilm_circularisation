@@ -17,10 +17,14 @@ class BalanceImportService
 {
     /**
      * @param  array<int, array{account_code: string, label: string, debit_current: string, credit_current: string, debit_previous: string, credit_previous: string}>  $rows
+     * @param  array<string, int>  $supplierIdOverrides  Rapprochement déjà résolu (SIRET ou choix manuel sur l'écran
+     *                                                     d'aperçu multi-fournisseurs), indexé par account_code : force
+     *                                                     la mise à jour de l'AccountMapping plutôt que le firstOrCreate
+     *                                                     par défaut, pour que les imports futurs en bénéficient aussi.
      */
-    public function import(Entity $entity, string $period, User $user, string $filename, array $rows, ?string $periodStart = null, ?string $periodEnd = null, bool $applyPennylaneClassifier = true): BalanceImport
+    public function import(Entity $entity, string $period, User $user, string $filename, array $rows, ?string $periodStart = null, ?string $periodEnd = null, bool $applyPennylaneClassifier = true, array $supplierIdOverrides = []): BalanceImport
     {
-        return DB::transaction(function () use ($entity, $period, $periodStart, $periodEnd, $user, $filename, $rows, $applyPennylaneClassifier) {
+        return DB::transaction(function () use ($entity, $period, $periodStart, $periodEnd, $user, $filename, $rows, $applyPennylaneClassifier, $supplierIdOverrides) {
             $import = BalanceImport::create([
                 'entity_id' => $entity->id,
                 'period' => $period,
@@ -49,16 +53,18 @@ class BalanceImportService
                 // et '' ne matcherait jamais null en base, créant à tort un
                 // nouveau mapping non résolu (supplier_id null) à chaque
                 // import au lieu de retrouver le bon fournisseur.
-                $mapping = AccountMapping::firstOrCreate(
-                    [
-                        'entity_id' => $entity->id,
-                        'account_code' => $parsed->accountCode !== '' ? $parsed->accountCode : null,
-                    ],
-                    [
-                        'account_label' => $parsed->label,
-                        'supplier_id' => null,
-                    ],
-                );
+                $accountCodeKey = $parsed->accountCode !== '' ? $parsed->accountCode : null;
+                $override = $accountCodeKey !== null ? ($supplierIdOverrides[$accountCodeKey] ?? null) : null;
+
+                $mapping = $override !== null
+                    ? AccountMapping::updateOrCreate(
+                        ['entity_id' => $entity->id, 'account_code' => $accountCodeKey],
+                        ['account_label' => $parsed->label, 'supplier_id' => $override],
+                    )
+                    : AccountMapping::firstOrCreate(
+                        ['entity_id' => $entity->id, 'account_code' => $accountCodeKey],
+                        ['account_label' => $parsed->label, 'supplier_id' => null],
+                    );
 
                 $import->lines()->create([
                     'account_code' => $parsed->accountCode,

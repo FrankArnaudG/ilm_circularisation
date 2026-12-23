@@ -38,6 +38,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/balances/import', [BalanceImportController::class, 'create'])->name('balances.create');
     Route::post('/balances/import', [BalanceImportController::class, 'storeFile'])->name('balances.import.store');
     Route::post('/balances/manuel', [BalanceImportController::class, 'storeManual'])->name('balances.manual.store');
+    Route::post('/balances/import-multi/apercu', [BalanceImportController::class, 'previewMultiSupplierFile'])->name('balances.import.multi.preview');
+    Route::post('/balances/import-multi/confirmer', [BalanceImportController::class, 'confirmMultiSupplierFile'])->name('balances.import.multi.confirm');
     Route::put('/balances/lignes/{balanceLine}', [BalanceImportController::class, 'updateLine'])->name('balances.lines.update');
     Route::delete('/balances/lignes/{balanceLine}', [BalanceImportController::class, 'destroyLine'])->name('balances.lines.destroy');
     Route::put('/balances/imports/{balanceImport}/periode', [BalanceImportController::class, 'updatePeriod'])->name('balances.imports.update-period');

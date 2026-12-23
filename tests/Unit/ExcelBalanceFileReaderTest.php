@@ -46,6 +46,7 @@ it('lit un classeur Excel et saute la ligne d\'en-tête', function () use ($mapp
             'credit_current' => '152536,95',
             'debit_previous' => '0,00',
             'credit_previous' => '0,00',
+            'siret' => '',
         ]);
 
     unlink($path);

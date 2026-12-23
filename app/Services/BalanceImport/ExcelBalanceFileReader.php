@@ -24,6 +24,10 @@ class ExcelBalanceFileReader
         'credit_current',
         'debit_previous',
         'credit_previous',
+        // Colonne optionnelle, absente du mapping par défaut (retombe sur ''
+        // comme les autres clés non mappées) : seul l'import multi-fournisseurs
+        // (BalanceFileHeaderInspector) la renseigne, détectée par en-tête.
+        'siret',
     ];
 
     /**

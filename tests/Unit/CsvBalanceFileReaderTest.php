@@ -35,6 +35,7 @@ it('lit un CSV avec délimiteur point-virgule et saute l\'en-tête', function ()
             'credit_current' => '152536,95',
             'debit_previous' => '0,00',
             'credit_previous' => '0,00',
+            'siret' => '',
         ]);
 
     unlink($path);

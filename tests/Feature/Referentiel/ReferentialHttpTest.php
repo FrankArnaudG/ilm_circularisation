@@ -100,6 +100,32 @@ it('refuse un fournisseur sans contact principal', function () {
         ->assertSessionHasErrors('primary_email');
 });
 
+it('crée un fournisseur avec son SIRET et répond en JSON pour une requête ajax', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->postJson(route('referentiel.suppliers.store'), [
+        'unified_name' => 'ACME CORP',
+        'primary_email' => 'contact@acme.example',
+        'siret' => '73282932000074',
+    ]);
+
+    $response->assertCreated();
+    $supplier = Supplier::where('unified_name', 'ACME CORP')->firstOrFail();
+    $response->assertJson(['id' => $supplier->id, 'unified_name' => 'ACME CORP']);
+    expect($supplier->siret)->toBe('73282932000074');
+});
+
+it('refuse en JSON un SIRET déjà utilisé par un autre fournisseur', function () {
+    $user = User::factory()->create();
+    Supplier::factory()->create(['siret' => '73282932000074']);
+
+    $this->actingAs($user)->postJson(route('referentiel.suppliers.store'), [
+        'unified_name' => 'AUTRE FOURNISSEUR',
+        'primary_email' => 'contact@autre.example',
+        'siret' => '73282932000074',
+    ])->assertStatus(422)->assertJsonValidationErrors('siret');
+});
+
 it('modifie le nom d\'une entité existante', function () {
     $user = User::factory()->create();
     $entity = Entity::factory()->create(['name' => 'ECOGWADA']);
