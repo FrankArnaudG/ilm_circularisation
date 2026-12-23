@@ -55,28 +55,6 @@
                 </div>
             @endif
 
-            <div class="flex flex-wrap gap-2 text-sm">
-                @php
-                    $tabs = [
-                        null => 'Tous',
-                        'ECART_A_JUSTIFIER' => 'À justifier',
-                        'ECART_EXPLIQUE' => 'Expliqués',
-                        'ECART_NON_EXPLIQUE' => 'Non expliqués',
-                        'RECIPROQUE' => 'Réciproques',
-                        'VALIDE' => 'Validés',
-                    ];
-                @endphp
-                @foreach ($tabs as $value => $label)
-                    <a href="{{ route('reconciliation.index', array_filter(['statut' => $value, 'request_id' => $requestIdFilter, 'date_debut' => $dateDebut, 'date_fin' => $dateFin, 'supplier_id' => $supplierFilter, 'entity_id' => $entityFilter, 'ecart' => $gapFilter])) }}"
-                        class="px-3 py-1.5 rounded-full border {{ $statusFilter === $value ? 'bg-brand-600 text-white border-brand-600' : 'border-gray-300 text-gray-600 dark:border-gray-700 dark:text-gray-300' }}">
-                        {{ $label }}
-                        @if ($value && $counts->get($value))
-                            ({{ $counts->get($value) }})
-                        @endif
-                    </a>
-                @endforeach
-            </div>
-
             <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg p-4 flex flex-wrap items-end justify-between gap-4">
                 <form method="GET" action="{{ route('reconciliation.index') }}" class="flex flex-wrap items-end gap-3 text-sm">
                     @if ($statusFilter)

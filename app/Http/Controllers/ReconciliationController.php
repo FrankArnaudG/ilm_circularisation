@@ -27,14 +27,8 @@ class ReconciliationController extends Controller
     {
         $lines = $this->filteredLines($request);
 
-        $counts = CirculationLine::whereIn('status', self::DECLARED_STATUSES)
-            ->selectRaw('status, count(*) as total')
-            ->groupBy('status')
-            ->pluck('total', 'status');
-
         return view('reconciliation.index', [
             'lines' => $lines,
-            'counts' => $counts,
             'statusFilter' => $request->query('statut'),
             'requestIdFilter' => $request->filled('request_id') ? $request->query('request_id') : null,
             'dateDebut' => $request->filled('date_debut') ? $request->query('date_debut') : null,
