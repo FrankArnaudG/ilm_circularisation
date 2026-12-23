@@ -5,6 +5,7 @@ namespace App\Services\Campaign;
 use App\Models\BalanceImport;
 use App\Models\BalanceLine;
 use App\Models\Campaign;
+use App\Models\CirculationLine;
 use App\Models\CirculationRequest;
 use App\Models\Entity;
 use App\Models\Supplier;
@@ -369,6 +370,24 @@ class CampaignCreationService
                 $request->period.'|'.$request->supplier_id => $request->campaign,
             ]);
 
+        // Une ligne de balance déjà envoyée (campagne lancée ET mail parti,
+        // statut autre que NON_ENVOYE) ne doit plus apparaître ici : cet
+        // écran ne liste que ce qui reste à lancer. Une ligne restée
+        // NON_ENVOYE (fournisseur sans contact, envoi sauté) reste affichée,
+        // puisque rien n'a réellement été envoyé pour elle.
+        $sentLineKeys = CirculationLine::query()
+            ->join('requests', 'circularization_lines.request_id', '=', 'requests.id')
+            ->whereIn('requests.period', $periods)
+            ->where('circularization_lines.status', '!=', 'NON_ENVOYE')
+            ->get([
+                'requests.period',
+                'requests.supplier_id',
+                'circularization_lines.entity_id',
+                'circularization_lines.book_balance_snapshot',
+            ])
+            ->map(fn ($row) => $row->period.'|'.$row->supplier_id.'|'.$row->entity_id.'|'.$row->book_balance_snapshot)
+            ->unique();
+
         $rows = collect();
 
         foreach ($periods as $period) {
@@ -404,6 +423,12 @@ class CampaignCreationService
                 // jamais un agrégat avec d'autres lignes du même
                 // fournisseur/entité/mois.
                 foreach ($lines as $line) {
+                    $sentKey = $period.'|'.$supplierId.'|'.$line['entity_id'].'|'.$line['signed_balance'];
+
+                    if ($sentLineKeys->contains($sentKey)) {
+                        continue;
+                    }
+
                     $rows->push([
                         'period' => $period,
                         'period_label' => $line['period_start'].' – '.$line['period_end'],

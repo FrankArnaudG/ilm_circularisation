@@ -163,6 +163,49 @@ it('ne marque "déjà une campagne" que le fournisseur réellement inclus dans l
         ->and($rows[$supplierB->id]['campaign'])->toBeNull();
 });
 
+it('n\'affiche plus une ligne dont le mail d\'invitation a déjà été envoyé', function () {
+    $entity = Entity::factory()->create();
+    $supplier = Supplier::factory()->create();
+    $user = User::factory()->create();
+
+    $sentLine = createImportedLine($entity, '2025-12', $user, '401SENT00000', $supplier->id, 10000);
+    createImportedLine($entity, '2025-12', $user, '401PENDING000', $supplier->id, 20000);
+
+    $result = app(CampaignCreationService::class)->createForLines(
+        lineIds: [$sentLine->id],
+        cutoffDate: Carbon::parse('2025-12-31'),
+        dueDate: Carbon::parse('2026-01-15'),
+        toleranceCents: 0,
+    );
+
+    // Simule un envoi réussi (CampaignInvitationService::sendForCampaign),
+    // sans dépendre de Mail/Resend dans ce test de service.
+    $result->campaign->requests->first()->lines()->update(['status' => 'ENVOYE']);
+
+    $rows = app(CampaignCreationService::class)->supplierEligibilityRows();
+
+    expect($rows->pluck('line_id')->all())->not->toContain($sentLine->id);
+});
+
+it('garde visible une ligne dont la campagne a été créée mais le mail jamais envoyé', function () {
+    $entity = Entity::factory()->create();
+    $supplier = Supplier::factory()->create();
+    $user = User::factory()->create();
+
+    $line = createImportedLine($entity, '2025-12', $user, '401DRAFT00000', $supplier->id, 10000);
+
+    app(CampaignCreationService::class)->createForLines(
+        lineIds: [$line->id],
+        cutoffDate: Carbon::parse('2025-12-31'),
+        dueDate: Carbon::parse('2026-01-15'),
+        toleranceCents: 0,
+    );
+
+    $rows = app(CampaignCreationService::class)->supplierEligibilityRows();
+
+    expect($rows->pluck('line_id')->all())->toContain($line->id);
+});
+
 it('classe les périodes par date d\'import, pas par mois de la période', function () {
     $entity = Entity::factory()->create();
     $supplier = Supplier::factory()->create();
