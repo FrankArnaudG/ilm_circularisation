@@ -67,7 +67,7 @@
                     ];
                 @endphp
                 @foreach ($tabs as $value => $label)
-                    <a href="{{ route('reconciliation.index', array_filter(['statut' => $value, 'request_id' => $requestIdFilter, 'date_debut' => $dateDebut, 'date_fin' => $dateFin, 'supplier_id' => $supplierFilter, 'entity_id' => $entityFilter])) }}"
+                    <a href="{{ route('reconciliation.index', array_filter(['statut' => $value, 'request_id' => $requestIdFilter, 'date_debut' => $dateDebut, 'date_fin' => $dateFin, 'supplier_id' => $supplierFilter, 'entity_id' => $entityFilter, 'ecart' => $gapFilter])) }}"
                         class="px-3 py-1.5 rounded-full border {{ $statusFilter === $value ? 'bg-brand-600 text-white border-brand-600' : 'border-gray-300 text-gray-600 dark:border-gray-700 dark:text-gray-300' }}">
                         {{ $label }}
                         @if ($value && $counts->get($value))
@@ -111,6 +111,15 @@
                         </select>
                     </div>
                     <div>
+                        <label for="ecart" class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Écart</label>
+                        <select id="ecart" name="ecart" onchange="swupSubmitForm(this.form)"
+                            class="rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 text-sm">
+                            <option value="" @selected(! $gapFilter)>Tout</option>
+                            <option value="avec" @selected($gapFilter === 'avec')>Avec écart</option>
+                            <option value="sans" @selected($gapFilter === 'sans')>Sans écart</option>
+                        </select>
+                    </div>
+                    <div>
                         <label for="date_debut" class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Du</label>
                         <input type="date" id="date_debut" name="date_debut" value="{{ $dateDebut }}" onchange="swupSubmitForm(this.form)"
                             class="rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 text-sm">
@@ -121,7 +130,7 @@
                             class="rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 text-sm">
                     </div>
 
-                    @if ($dateDebut || $dateFin || $supplierFilter || $entityFilter)
+                    @if ($dateDebut || $dateFin || $supplierFilter || $entityFilter || $gapFilter)
                         <a href="{{ route('reconciliation.index', array_filter(['statut' => $statusFilter, 'request_id' => $requestIdFilter])) }}" class="text-xs text-gray-500 underline">
                             Réinitialiser les filtres
                         </a>
@@ -129,16 +138,16 @@
                 </form>
 
                 <div class="flex gap-2">
-                    <a href="{{ route('reconciliation.export.pdf.preview', array_filter(['statut' => $statusFilter, 'request_id' => $requestIdFilter, 'date_debut' => $dateDebut, 'date_fin' => $dateFin, 'supplier_id' => $supplierFilter, 'entity_id' => $entityFilter])) }}" data-no-swup
+                    <a href="{{ route('reconciliation.export.pdf.preview', array_filter(['statut' => $statusFilter, 'request_id' => $requestIdFilter, 'date_debut' => $dateDebut, 'date_fin' => $dateFin, 'supplier_id' => $supplierFilter, 'entity_id' => $entityFilter, 'ecart' => $gapFilter])) }}" data-no-swup
                         target="_blank" rel="noopener"
                         class="px-3 py-2 rounded-md border border-gray-300 dark:border-gray-700 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
                         Visualiser PDF
                     </a>
-                    <a href="{{ route('reconciliation.export.pdf', array_filter(['statut' => $statusFilter, 'request_id' => $requestIdFilter, 'date_debut' => $dateDebut, 'date_fin' => $dateFin, 'supplier_id' => $supplierFilter, 'entity_id' => $entityFilter])) }}" data-no-swup
+                    <a href="{{ route('reconciliation.export.pdf', array_filter(['statut' => $statusFilter, 'request_id' => $requestIdFilter, 'date_debut' => $dateDebut, 'date_fin' => $dateFin, 'supplier_id' => $supplierFilter, 'entity_id' => $entityFilter, 'ecart' => $gapFilter])) }}" data-no-swup
                         class="px-3 py-2 rounded-md border border-gray-300 dark:border-gray-700 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
                         Export PDF
                     </a>
-                    <a href="{{ route('reconciliation.export.excel', array_filter(['statut' => $statusFilter, 'request_id' => $requestIdFilter, 'date_debut' => $dateDebut, 'date_fin' => $dateFin, 'supplier_id' => $supplierFilter, 'entity_id' => $entityFilter])) }}" data-no-swup
+                    <a href="{{ route('reconciliation.export.excel', array_filter(['statut' => $statusFilter, 'request_id' => $requestIdFilter, 'date_debut' => $dateDebut, 'date_fin' => $dateFin, 'supplier_id' => $supplierFilter, 'entity_id' => $entityFilter, 'ecart' => $gapFilter])) }}" data-no-swup
                         class="px-3 py-2 rounded-md border border-gray-300 dark:border-gray-700 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
                         Export Excel
                     </a>

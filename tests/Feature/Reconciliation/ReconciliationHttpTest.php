@@ -270,3 +270,25 @@ it('filtre la liste par statut', function () {
     $response->assertOk();
     expect($response->viewData('lines'))->toHaveCount(1);
 });
+
+it('filtre la liste par écart, indépendamment du statut', function () {
+    $user = User::factory()->create();
+    createDeclaredLine('RECIPROQUE', gap: 0);
+    createDeclaredLine('VALIDE', gap: 0);
+    createDeclaredLine('ECART_A_JUSTIFIER', gap: 10150562);
+    createDeclaredLine('ECART_EXPLIQUE', gap: 500);
+
+    $avecEcart = $this->actingAs($user)->get(route('reconciliation.index', ['ecart' => 'avec']));
+    $avecEcart->assertOk();
+    expect($avecEcart->viewData('lines'))->toHaveCount(2)
+        ->and($avecEcart->viewData('lines')->pluck('gap')->filter(fn ($gap) => $gap === 0))->toHaveCount(0);
+
+    $sansEcart = $this->actingAs($user)->get(route('reconciliation.index', ['ecart' => 'sans']));
+    $sansEcart->assertOk();
+    expect($sansEcart->viewData('lines'))->toHaveCount(2)
+        ->and($sansEcart->viewData('lines')->pluck('gap')->unique()->all())->toBe([0]);
+
+    $tout = $this->actingAs($user)->get(route('reconciliation.index'));
+    $tout->assertOk();
+    expect($tout->viewData('lines'))->toHaveCount(4);
+});

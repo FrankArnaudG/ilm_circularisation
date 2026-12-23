@@ -41,6 +41,7 @@ class ReconciliationController extends Controller
             'dateFin' => $request->filled('date_fin') ? $request->query('date_fin') : null,
             'supplierFilter' => $request->filled('supplier_id') ? $request->query('supplier_id') : null,
             'entityFilter' => $request->filled('entity_id') ? $request->query('entity_id') : null,
+            'gapFilter' => $request->filled('ecart') ? $request->query('ecart') : null,
             'suppliers' => Supplier::orderBy('unified_name')->get(),
             'entities' => Entity::orderBy('name')->get(),
         ]);
@@ -64,12 +65,23 @@ class ReconciliationController extends Controller
         $dateFin = $request->filled('date_fin') ? $request->query('date_fin') : null;
         $supplierFilter = $request->filled('supplier_id') ? $request->query('supplier_id') : null;
         $entityFilter = $request->filled('entity_id') ? $request->query('entity_id') : null;
+        $gapFilter = $request->filled('ecart') ? $request->query('ecart') : null;
 
         $query = CirculationLine::with('request.supplier', 'entity', 'file')
             ->whereIn('status', self::DECLARED_STATUSES);
 
         if (in_array($statusFilter, self::DECLARED_STATUSES, true)) {
             $query->where('status', $statusFilter);
+        }
+
+        // Filtre indépendant du statut : un écart (gap != 0) peut exister
+        // aussi bien à justifier, qu'expliqué, non expliqué ou validé —
+        // "avec écart" ne doit donc pas se limiter au seul statut
+        // ECART_A_JUSTIFIER.
+        if ($gapFilter === 'avec') {
+            $query->where('gap', '!=', 0);
+        } elseif ($gapFilter === 'sans') {
+            $query->where('gap', 0);
         }
 
         // Lien depuis la notification « déclaration reçue » (PortalController) :
