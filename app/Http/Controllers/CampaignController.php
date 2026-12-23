@@ -9,6 +9,7 @@ use App\Models\BalanceImport;
 use App\Models\Campaign;
 use App\Models\CirculationRequest;
 use App\Models\DefaultCcEmail;
+use App\Models\Supplier;
 use App\Services\Audit\AuditLogger;
 use App\Services\Campaign\CampaignClosureService;
 use App\Services\Campaign\CampaignCreationService;
@@ -31,9 +32,7 @@ class CampaignController extends Controller
         // fois clôturées, elles encombreraient la liste de travail
         // quotidienne. L'utilisateur peut choisir "closed" ou "all".
         $status = $request->query('status', 'open');
-        $supplier = trim((string) $request->query('supplier', ''));
-        $dateFrom = $request->query('date_from');
-        $dateTo = $request->query('date_to');
+        $supplierId = $request->query('supplier_id');
 
         $query = Campaign::withCount('requests')
             ->with('requests.supplier:id,unified_name');
@@ -42,27 +41,30 @@ class CampaignController extends Controller
             $query->where('status', $status);
         }
 
-        if ($supplier !== '') {
-            $query->whereHas('requests.supplier', function ($q) use ($supplier) {
-                $q->where('unified_name', 'like', '%'.$supplier.'%');
+        if ($supplierId) {
+            $query->whereHas('requests', function ($q) use ($supplierId) {
+                $q->where('supplier_id', $supplierId);
             });
         }
 
-        if ($dateFrom) {
-            $query->whereDate('cutoff_date', '>=', $dateFrom);
-        }
+        $campaigns = $query->latest('id')->paginate(20)->withQueryString();
 
-        if ($dateTo) {
-            $query->whereDate('cutoff_date', '<=', $dateTo);
+        // Appelé en arrière-plan (fetch) à chaque changement de filtre, sans
+        // recharger toute la page : seule la liste (tableau + pagination)
+        // est renvoyée.
+        if ($request->ajax()) {
+            return view('campaigns._results', ['campaigns' => $campaigns]);
         }
 
         return view('campaigns.index', [
-            'campaigns' => $query->latest('id')->paginate(20)->withQueryString(),
+            'campaigns' => $campaigns,
+            // Référentiel complet pour le sélecteur de fournisseur (recherche
+            // côté client, comme sur l'écran d'import manuel de balance).
+            'suppliers' => Supplier::orderBy('unified_name')->get(['id', 'unified_name']),
             'filters' => [
                 'status' => $status,
-                'supplier' => $supplier,
-                'date_from' => $dateFrom,
-                'date_to' => $dateTo,
+                'supplier_id' => $supplierId,
+                'supplier_name' => $supplierId ? Supplier::find($supplierId)?->unified_name : null,
             ],
         ]);
     }

@@ -50,60 +50,39 @@ it('redirige un invité vers la connexion', function () {
 
 it('n\'affiche par défaut que les campagnes ouvertes', function () {
     $user = User::factory()->create();
-    $open = Campaign::factory()->create(['period' => '2026-01', 'status' => 'open']);
-    CirculationRequest::factory()->create([
-        'campaign_id' => $open->id,
-        'supplier_id' => Supplier::factory()->create(['unified_name' => 'Ouverte SARL'])->id,
-        'period' => '2026-01',
-    ]);
-
-    $closed = Campaign::factory()->create(['period' => '2026-02', 'status' => 'closed']);
-    CirculationRequest::factory()->create([
-        'campaign_id' => $closed->id,
-        'supplier_id' => Supplier::factory()->create(['unified_name' => 'Cloturee SARL'])->id,
-        'period' => '2026-02',
-    ]);
+    $open = Campaign::factory()->create(['status' => 'open', 'cutoff_date' => '2026-01-15']);
+    $closed = Campaign::factory()->create(['status' => 'closed', 'cutoff_date' => '2026-02-15']);
 
     $response = $this->actingAs($user)->get(route('campaigns.index'))->assertOk();
 
-    $response->assertSee('Ouverte SARL');
-    $response->assertDontSee('Cloturee SARL');
+    $response->assertSee($open->cutoff_date->format('d/m/Y'));
+    $response->assertDontSee($closed->cutoff_date->format('d/m/Y'));
 });
 
 it('affiche les campagnes clôturées quand le filtre statut est "closed"', function () {
     $user = User::factory()->create();
-    $open = Campaign::factory()->create(['period' => '2026-01', 'status' => 'open']);
-    CirculationRequest::factory()->create([
-        'campaign_id' => $open->id,
-        'supplier_id' => Supplier::factory()->create(['unified_name' => 'Ouverte SARL'])->id,
-        'period' => '2026-01',
-    ]);
-
-    $closed = Campaign::factory()->create(['period' => '2026-02', 'status' => 'closed']);
-    CirculationRequest::factory()->create([
-        'campaign_id' => $closed->id,
-        'supplier_id' => Supplier::factory()->create(['unified_name' => 'Cloturee SARL'])->id,
-        'period' => '2026-02',
-    ]);
+    $open = Campaign::factory()->create(['status' => 'open', 'cutoff_date' => '2026-01-15']);
+    $closed = Campaign::factory()->create(['status' => 'closed', 'cutoff_date' => '2026-02-15']);
 
     $response = $this->actingAs($user)
         ->get(route('campaigns.index', ['status' => 'closed']))
         ->assertOk();
 
-    $response->assertDontSee('Ouverte SARL');
-    $response->assertSee('Cloturee SARL');
+    $response->assertDontSee($open->cutoff_date->format('d/m/Y'));
+    $response->assertSee($closed->cutoff_date->format('d/m/Y'));
 });
 
 it('filtre les campagnes par fournisseur', function () {
     $user = User::factory()->create();
-    $matching = Campaign::factory()->create(['period' => '2026-01', 'status' => 'open']);
+    $matching = Campaign::factory()->create(['status' => 'open', 'cutoff_date' => '2026-01-15']);
+    $matchingSupplierId = Supplier::factory()->create(['unified_name' => 'Acme Corp'])->id;
     CirculationRequest::factory()->create([
         'campaign_id' => $matching->id,
-        'supplier_id' => Supplier::factory()->create(['unified_name' => 'Acme Corp'])->id,
+        'supplier_id' => $matchingSupplierId,
         'period' => '2026-01',
     ]);
 
-    $other = Campaign::factory()->create(['period' => '2026-02', 'status' => 'open']);
+    $other = Campaign::factory()->create(['status' => 'open', 'cutoff_date' => '2026-02-15']);
     CirculationRequest::factory()->create([
         'campaign_id' => $other->id,
         'supplier_id' => Supplier::factory()->create(['unified_name' => 'Autre Fournisseur'])->id,
@@ -111,9 +90,21 @@ it('filtre les campagnes par fournisseur', function () {
     ]);
 
     $response = $this->actingAs($user)
-        ->get(route('campaigns.index', ['supplier' => 'Acme']))
+        ->get(route('campaigns.index', ['supplier_id' => $matchingSupplierId]))
         ->assertOk();
 
-    $response->assertSee('Acme Corp');
-    $response->assertDontSee('Autre Fournisseur');
+    $response->assertSee($matching->cutoff_date->format('d/m/Y'));
+    $response->assertDontSee($other->cutoff_date->format('d/m/Y'));
+});
+
+it('renvoie uniquement le fragment résultats pour une requête ajax', function () {
+    $user = User::factory()->create();
+    Campaign::factory()->create(['status' => 'open']);
+
+    $response = $this->actingAs($user)
+        ->get(route('campaigns.index'), ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk();
+
+    $response->assertDontSee('Créer une campagne');
+    $response->assertSee('Voir →', escape: false);
 });
