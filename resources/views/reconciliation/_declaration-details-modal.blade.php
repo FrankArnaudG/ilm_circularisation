@@ -48,6 +48,13 @@
                 } }}
             </dd>
 
+            @if ($line->qualification)
+                <dt class="text-gray-500 dark:text-gray-400">Qualification</dt>
+                <dd class="text-gray-900 dark:text-gray-100">
+                    {{ $line->qualification === 'EXPLIQUE' ? 'Expliqué' : 'Non expliqué' }}
+                </dd>
+            @endif
+
             <dt class="text-gray-500 dark:text-gray-400">Commentaire du fournisseur</dt>
             <dd class="text-gray-900 dark:text-gray-100 col-span-2">{{ $line->comment ?? '—' }}</dd>
 

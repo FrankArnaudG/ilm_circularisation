@@ -194,18 +194,6 @@
                                                     </form>
                                                 @endif
 
-                                                {{-- Badge de qualification : persiste même après validation (le
-                                                    statut, lui, devient "VALIDE" et perd cette information — voir
-                                                    la colonne qualification). Le texte de la note interne, lui,
-                                                    reste réservé au détail (modale), jamais affiché ici. --}}
-                                                @if ($line->qualification === 'EXPLIQUE')
-                                                    <span class="px-2 py-0.5 text-xs rounded-full bg-status-success/10 text-status-success font-medium">Expliqué</span>
-                                                @elseif ($line->qualification === 'NON_EXPLIQUE')
-                                                    <span class="px-2 py-0.5 text-xs rounded-full bg-status-danger/10 text-status-danger font-medium">Non expliqué</span>
-                                                @elseif ($line->status === 'RECIPROQUE')
-                                                    <span class="px-2 py-0.5 text-xs rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-medium">Réciproque</span>
-                                                @endif
-
                                                 @if ($line->status === 'VALIDE')
                                                     <span class="px-2 py-0.5 text-xs rounded-full bg-brand-100 dark:bg-brand-900 text-brand-700 dark:text-brand-200 font-medium">Validé</span>
                                                 @endif
