@@ -160,6 +160,38 @@ it('envoie une notification interne quand le fournisseur déclare son solde, ave
     });
 });
 
+it('affiche quand même la confirmation au fournisseur si la notification interne échoue', function () {
+    Storage::fake('local');
+    $request = createPublicCirculationRequest('notice-failure-token', now()->addDays(10));
+    $line = $request->lines->first();
+
+    Mail::shouldReceive('to')
+        ->once()
+        ->andThrow(new \Symfony\Component\Mime\Exception\LogicException(
+            'Un courriel doit comporter un en-tête « À », « Cc » ou « Cci ».'
+        ));
+
+    $response = $this->post(route('portal.store', 'notice-failure-token'), [
+        'declarations' => [
+            $line->id => [
+                'direction' => 'NOUS_DEVONS',
+                'amount' => '152536,95',
+                'file' => UploadedFile::fake()->create('releve.pdf', 100, 'application/pdf'),
+            ],
+        ],
+        'comment' => null,
+    ]);
+
+    // La déclaration elle-même reste enregistrée malgré l'échec de la
+    // notification interne (ex. INTERNAL_NOTIFICATION_EMAIL vide) : le
+    // fournisseur externe ne doit jamais voir une erreur 500 pour un
+    // problème qui ne le concerne pas.
+    $response->assertOk()->assertSee('Merci');
+
+    $line->refresh();
+    expect($line->status)->toBe('RECIPROQUE');
+});
+
 it('rejette une déclaration avec un sens de solde invalide', function () {
     $request = createPublicCirculationRequest('bad-direction-token', now()->addDays(10));
     $line = $request->lines->first();

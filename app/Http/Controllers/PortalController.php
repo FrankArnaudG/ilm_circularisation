@@ -110,11 +110,19 @@ class PortalController extends Controller
         // Notification interne (provisoire : une seule adresse fixe, voir
         // config/mail.php) : le lien pointe vers l'écran de rapprochement,
         // filtré sur cette seule demande, derrière l'authentification
-        // (routes/web.php) — jamais accessible sans login.
-        Mail::to(config('mail.internal_notification_email'))->send(new SupplierDeclarationReceivedMail(
-            supplierName: $circulationRequest->supplier->unified_name,
-            campaignUrl: route('reconciliation.index', ['request_id' => $circulationRequest->id]),
-        ));
+        // (routes/web.php) — jamais accessible sans login. La déclaration du
+        // fournisseur est déjà enregistrée à ce stade (ligne 93) : un souci
+        // sur cette notification (config manquante, panne d'envoi) ne doit
+        // jamais faire planter la confirmation d'un fournisseur externe non
+        // connecté, qui a déjà rempli sa part.
+        try {
+            Mail::to(config('mail.internal_notification_email'))->send(new SupplierDeclarationReceivedMail(
+                supplierName: $circulationRequest->supplier->unified_name,
+                campaignUrl: route('reconciliation.index', ['request_id' => $circulationRequest->id]),
+            ));
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return view('portal.thanks');
     }
