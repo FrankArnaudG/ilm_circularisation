@@ -52,7 +52,7 @@
             <dd class="text-gray-900 dark:text-gray-100 col-span-2">{{ $line->comment ?? '—' }}</dd>
 
             @if ($line->internal_note)
-                <dt class="text-gray-500 dark:text-gray-400">Note interne</dt>
+                <dt class="text-gray-500 dark:text-gray-400">Note interne (justificatif)</dt>
                 <dd class="text-gray-900 dark:text-gray-100 col-span-2">{{ $line->internal_note }}</dd>
             @endif
 
