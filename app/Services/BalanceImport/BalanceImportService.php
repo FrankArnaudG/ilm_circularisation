@@ -42,10 +42,17 @@ class BalanceImportService
 
                 $parsed = PennylaneBalanceRowParser::parse($row);
 
+                // Un code de compte vide doit être traité comme l'absence de
+                // code (null), pas comme la chaîne vide : les rattachements
+                // faits depuis le Référentiel (sans compte auxiliaire réel,
+                // voir ReferentialController::attachEntities) stockent null,
+                // et '' ne matcherait jamais null en base, créant à tort un
+                // nouveau mapping non résolu (supplier_id null) à chaque
+                // import au lieu de retrouver le bon fournisseur.
                 $mapping = AccountMapping::firstOrCreate(
                     [
                         'entity_id' => $entity->id,
-                        'account_code' => $parsed->accountCode,
+                        'account_code' => $parsed->accountCode !== '' ? $parsed->accountCode : null,
                     ],
                     [
                         'account_label' => $parsed->label,
