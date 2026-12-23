@@ -149,7 +149,10 @@ it('applique l\'objet et le message personnalisés pour cet envoi, sans toucher 
     Mail::assertSent(CirculationInvitationMail::class, function (CirculationInvitationMail $mail) {
         return $mail->customSubject === 'Objet personnalisé'
             && $mail->customMessage === 'Message personnalisé pour ce fournisseur.'
-            && $mail->envelope()->subject === 'Objet personnalisé';
+            // Le nom de l'entité est toujours inséré automatiquement dans
+            // l'objet réellement envoyé, même sur un objet personnalisé
+            // (voir CirculationInvitationMail::subjectWithEntity).
+            && $mail->envelope()->subject === 'Objet personnalisé (ECOGWADA)';
     });
 });
 

@@ -7,6 +7,7 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class CirculationInvitationMail extends Mailable
 {
@@ -36,8 +37,32 @@ class CirculationInvitationMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: $this->customSubject ?: 'Confirmation de solde fournisseur',
+            subject: $this->subjectWithEntity(),
         );
+    }
+
+    /**
+     * L'objet saisi sur l'écran de prévisualisation est unique pour tout le
+     * lot envoyé (CampaignInvitationService::sendForCampaign), alors que
+     * l'entité varie demande par demande : on insère donc le nom de
+     * l'entité entre parenthèses ici, juste après « Circularisation des
+     * comptes fournisseurs », pour que chaque destinataire voie la bonne
+     * entité sans dépendre de ce que l'utilisateur a tapé.
+     */
+    private function subjectWithEntity(): string
+    {
+        $subject = $this->customSubject ?: 'Confirmation de solde fournisseur';
+        $entityLabel = implode(', ', array_unique($this->entityNames));
+
+        if ($entityLabel === '') {
+            return $subject;
+        }
+
+        $marker = 'Circularisation des comptes fournisseurs';
+
+        return str_contains($subject, $marker)
+            ? Str::replaceFirst($marker, "{$marker} ({$entityLabel})", $subject)
+            : "{$subject} ({$entityLabel})";
     }
 
     public function content(): Content
