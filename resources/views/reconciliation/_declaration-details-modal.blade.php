@@ -81,43 +81,25 @@
 
         @if ($line->messages->isNotEmpty())
             <div class="mt-5 pt-4 border-t border-gray-100 dark:border-gray-700">
-                <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Conversation par mail</h4>
-                <div x-data x-ref="internalThread"
-                    x-init="$nextTick(() => $refs.internalThread.scrollTop = $refs.internalThread.scrollHeight)"
-                    class="space-y-2 max-h-56 overflow-y-auto rounded-md bg-gray-50 dark:bg-gray-900/40 p-3">
-                    @foreach ($line->messages as $message)
-                        @php $isStaff = $message->sender !== 'fournisseur'; @endphp
-                        <div class="flex {{ $isStaff ? 'justify-end' : 'justify-start' }}">
-                            <div class="max-w-[85%] rounded-lg px-3 py-2 shadow-sm {{ $isStaff ? 'bg-brand-600 text-white' : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200' }}">
-                                <p class="text-xs font-semibold mb-0.5 {{ $isStaff ? 'text-brand-100' : 'text-gray-500 dark:text-gray-400' }}">
-                                    {{ $isStaff ? 'Nous' : 'Fournisseur' }}
-                                    <span class="font-normal">· {{ $message->created_at->format('d/m/Y H:i') }}</span>
-                                </p>
-                                <p class="text-sm whitespace-pre-line">{{ $message->body }}</p>
-                                @if ($message->attachments->isNotEmpty())
-                                    <div class="mt-2 flex flex-wrap gap-2">
-                                        @foreach ($message->attachments as $attachment)
-                                            <a href="{{ route('reconciliation.message.attachment.download', $attachment) }}" data-no-swup
-                                                title="{{ $attachment->file->original_name }}"
-                                                class="inline-flex items-center gap-2 max-w-[220px] pl-3 pr-3 py-1 rounded-md text-xs {{ $isStaff ? 'bg-brand-700/60 hover:bg-brand-700' : 'bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600' }}">
-                                                <span class="truncate font-semibold {{ $isStaff ? 'text-white' : 'text-brand-700 dark:text-brand-300' }}">{{ $attachment->file->original_name }}</span>
-                                                <span class="shrink-0 {{ $isStaff ? 'text-brand-100' : 'text-gray-500 dark:text-gray-400' }}">({{ number_format($attachment->file->size / 1024, 0) }} Ko)</span>
-                                            </a>
-                                        @endforeach
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
+                <button type="button" @click="detailsOpen = false; conversationOpen = true"
+                    class="inline-flex items-center gap-2 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline">
+                    <svg class="h-4 w-4" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                    </svg>
+                    Voir la conversation par mail ({{ $line->messages->count() }})
+                </button>
             </div>
         @endif
 
         <div class="mt-6 flex justify-between items-center">
-            <a href="{{ route('reconciliation.message.compose', $line) }}"
-                class="text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline">
-                {{ $line->messages->isNotEmpty() ? 'Continuer la conversation' : 'Envoyer un mail' }}
-            </a>
+            @if ($line->messages->isEmpty())
+                <a href="{{ route('reconciliation.message.compose', $line) }}"
+                    class="text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline">
+                    Envoyer un mail
+                </a>
+            @else
+                <span></span>
+            @endif
             <button type="button" @click="detailsOpen = false"
                 class="px-3 py-2 rounded-md border border-gray-300 dark:border-gray-700 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
                 Fermer

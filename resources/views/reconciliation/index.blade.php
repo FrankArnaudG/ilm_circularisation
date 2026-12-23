@@ -154,7 +154,7 @@
                         </thead>
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                             @foreach ($lines as $line)
-                                <tr x-data="{ noteMode: null, detailsOpen: false }">
+                                <tr x-data="{ noteMode: null, detailsOpen: false, conversationOpen: false }">
                                     <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{{ $line->request->supplier->unified_name }}</td>
                                     <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{{ $line->entity->name }}</td>
                                     <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
@@ -234,6 +234,7 @@
 
                                         @if (in_array($line->status, ['ECART_A_JUSTIFIER', 'RECIPROQUE', 'ECART_EXPLIQUE', 'ECART_NON_EXPLIQUE', 'VALIDE']))
                                             @include('reconciliation._declaration-details-modal', ['line' => $line])
+                                            @include('reconciliation._conversation-modal', ['line' => $line])
                                         @endif
                                     </td>
                                 </tr>

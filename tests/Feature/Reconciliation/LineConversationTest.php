@@ -35,6 +35,26 @@ it('affiche le bouton envoyer un mail sur une ligne à justifier', function () {
         ->assertSee('Envoyer un mail');
 });
 
+it('n\'affiche le bouton « voir la conversation » que s\'il y a déjà des messages', function () {
+    $user = User::factory()->create();
+    $lineSansMessage = createLineForConversation();
+    $lineAvecMessage = createLineForConversation();
+
+    CirculationLineMessage::create([
+        'line_id' => $lineAvecMessage->id,
+        'sender' => 'interne',
+        'author_user_id' => $user->id,
+        'body' => 'Pouvez-vous préciser ce montant ?',
+    ]);
+
+    $response = $this->actingAs($user)
+        ->get(route('reconciliation.index'))
+        ->assertOk();
+
+    $response->assertSee('Voir la conversation par mail (1)');
+    expect(substr_count($response->getContent(), 'Voir la conversation par mail'))->toBe(1);
+});
+
 it('envoie un mail au fournisseur et régénère le token de conversation', function () {
     Mail::fake();
 

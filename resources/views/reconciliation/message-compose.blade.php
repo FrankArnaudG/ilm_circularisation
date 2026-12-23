@@ -68,25 +68,30 @@
                             <template x-for="(file, index) in files" :key="file.name + file.size">
                                 <span :title="file.name"
                                     class="inline-flex items-center gap-2 max-w-[260px] pl-3 pr-2 py-1.5 rounded-md bg-gray-100 dark:bg-gray-700 text-xs">
-                                    <span class="truncate font-semibold text-brand-700 dark:text-brand-300" x-text="file.name"></span>
-                                    <span class="shrink-0 text-gray-500 dark:text-gray-400" x-text="'(' + Math.round(file.size / 1024) + ' Ko)'"></span>
+                                    <span class="truncate font-semibold text-brand-700 dark:text-brand-300"
+                                        x-text="file.name"></span>
+                                    <span class="shrink-0 text-gray-500 dark:text-gray-400"
+                                        x-text="'(' + Math.round(file.size / 1024) + ' Ko)'"></span>
                                     <button type="button" @click="removeFile(index)" aria-label="Retirer ce fichier"
                                         class="shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
                                         <svg class="h-3.5 w-3.5" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M6 18L18 6M6 6l12 12" />
                                         </svg>
                                     </button>
                                 </span>
                             </template>
                         </div>
 
-                        <div class="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-700">
+                        <div
+                            class="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-700">
                             <div class="flex items-center gap-2">
                                 <x-primary-button form="message-form">Envoyer le mail</x-primary-button>
                                 <label for="file" aria-label="Joindre un ou plusieurs fichiers"
                                     class="inline-flex items-center justify-center h-9 w-9 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer">
                                     <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 10-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 10-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
                                     </svg>
                                 </label>
                                 <input type="file" id="file" name="attachments[]" form="message-form" multiple
@@ -102,11 +107,13 @@
             </div>
 
             <p class="text-sm text-gray-500 dark:text-gray-400">
-                Fournisseur concerné : <strong class="text-gray-700 dark:text-gray-300">{{ $line->request->supplier->unified_name }}</strong>
-                — un lien sécurisé permettant de répondre sera automatiquement ajouté à votre message.
+                Fournisseur concerné : <strong
+                    class="text-gray-700 dark:text-gray-300">{{ $line->request->supplier->unified_name }}</strong>
+                - un lien sécurisé permettant de répondre sera automatiquement ajouté à votre message.
             </p>
 
-            <form id="message-form" method="POST" action="{{ route('reconciliation.message.send', $line) }}" enctype="multipart/form-data">
+            <form id="message-form" method="POST" action="{{ route('reconciliation.message.send', $line) }}"
+                enctype="multipart/form-data">
                 @csrf
             </form>
 
