@@ -71,7 +71,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/rapprochement/{line}/mail', [ReconciliationController::class, 'sendMessage'])->name('reconciliation.message.send');
     Route::get('/rapprochement/pieces/{attachment}', [ReconciliationController::class, 'downloadMessageAttachment'])->name('reconciliation.message.attachment.download');
 
-    Route::get('/compte-en-attente', fn () => view('auth.account-pending'))->name('account.pending');
+    Route::get('/compte-en-attente', function () {
+        return auth()->user()->active
+            ? redirect()->route('dashboard')
+            : view('auth.account-pending');
+    })->name('account.pending');
 });
 
 Route::middleware(['auth', 'admin'])->group(function () {

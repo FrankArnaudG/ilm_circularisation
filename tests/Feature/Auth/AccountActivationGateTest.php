@@ -35,3 +35,11 @@ it('laisse un utilisateur actif accéder normalement au dashboard', function () 
         ->get(route('dashboard'))
         ->assertOk();
 });
+
+it('redirige un utilisateur redevenu actif depuis la page d\'attente vers le dashboard', function () {
+    $user = User::factory()->create(['active' => true]);
+
+    $this->actingAs($user)
+        ->get(route('account.pending'))
+        ->assertRedirect(route('dashboard'));
+});
