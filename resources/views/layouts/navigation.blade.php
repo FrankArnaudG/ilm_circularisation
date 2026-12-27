@@ -56,7 +56,7 @@
 
     <!-- Utilisateur / déconnexion -->
     <div class="border-t border-gray-100 dark:border-gray-700 p-3">
-        <x-dropdown align="left" width="56">
+        <x-dropdown align="left" width="56" direction="up">
             <x-slot name="trigger">
                 <button class="flex w-full items-center justify-between rounded-md px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-200 focus:outline-none transition ease-in-out duration-150">
                     <span class="truncate">{{ Auth::user()->name }}</span>
