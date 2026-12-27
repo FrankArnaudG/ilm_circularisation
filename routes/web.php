@@ -9,6 +9,7 @@ use App\Http\Controllers\PortalController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReconciliationController;
 use App\Http\Controllers\ReferentialController;
+use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -71,6 +72,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/rapprochement/pieces/{attachment}', [ReconciliationController::class, 'downloadMessageAttachment'])->name('reconciliation.message.attachment.download');
 
     Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
+
+    Route::get('/compte-en-attente', fn () => view('auth.account-pending'))->name('account.pending');
+});
+
+Route::middleware(['auth', 'admin'])->group(function () {
+    Route::get('/utilisateurs', [UserManagementController::class, 'index'])->name('users.index');
+    Route::patch('/utilisateurs/{user}/activer', [UserManagementController::class, 'activate'])->name('users.activate');
+    Route::patch('/utilisateurs/{user}/desactiver', [UserManagementController::class, 'deactivate'])->name('users.deactivate');
 });
 
 // Portail public fournisseur : pas d'authentification, mais limité en débit
