@@ -12,10 +12,17 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Backfill avant de resserrer la contrainte enum, sinon les lignes
-        // 'preparer'/'reviewer' existantes violeraient le nouveau type.
+        // Élargir d'abord l'enum pour accepter 'agent' en plus des valeurs
+        // existantes, sinon le backfill ci-dessous tronque (MySQL rejette
+        // toute valeur hors de la liste enum courante).
+        Schema::table('users', function (Blueprint $table) {
+            $table->enum('role', ['preparer', 'reviewer', 'agent', 'admin'])->default('agent')->change();
+        });
+
         DB::table('users')->whereIn('role', ['preparer', 'reviewer'])->update(['role' => 'agent']);
 
+        // Puis resserrer à la liste finale, une fois qu'aucune ligne n'a plus
+        // l'ancienne valeur.
         Schema::table('users', function (Blueprint $table) {
             $table->enum('role', ['agent', 'admin'])->default('agent')->change();
         });
