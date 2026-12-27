@@ -7,7 +7,7 @@
         <p class="text-sm text-gray-600 dark:text-gray-400">
             Ton compte a bien été créé mais doit encore être activé par un
             administrateur avant que tu puisses accéder à l'application.
-            Merci de patienter — tu recevras l'accès dès que ton compte sera
+            Merci de patienter - tu recevras l'accès dès que ton compte sera
             activé.
         </p>
 

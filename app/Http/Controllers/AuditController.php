@@ -9,9 +9,8 @@ use Illuminate\View\View;
 /**
  * Consultation du journal d'audit (CLAUDE.md §11/§13) : lecture seule, pour
  * que l'équipe interne puisse retracer qui a fait quoi, sur quel objet.
- * Pas encore restreint au rôle admin (aucune autre page de l'app n'impose
- * de contrôle par rôle pour l'instant) : simplification connue à lever au
- * durcissement sécurité (CLAUDE.md §5, étape 10).
+ * Réservé au rôle admin (EnsureUserIsAdmin, voir routes/web.php) : les
+ * comptes agent n'y ont pas accès.
  */
 class AuditController extends Controller
 {

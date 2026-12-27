@@ -71,12 +71,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/rapprochement/{line}/mail', [ReconciliationController::class, 'sendMessage'])->name('reconciliation.message.send');
     Route::get('/rapprochement/pieces/{attachment}', [ReconciliationController::class, 'downloadMessageAttachment'])->name('reconciliation.message.attachment.download');
 
-    Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
-
     Route::get('/compte-en-attente', fn () => view('auth.account-pending'))->name('account.pending');
 });
 
 Route::middleware(['auth', 'admin'])->group(function () {
+    Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
+
     Route::get('/utilisateurs', [UserManagementController::class, 'index'])->name('users.index');
     Route::patch('/utilisateurs/{user}/activer', [UserManagementController::class, 'activate'])->name('users.activate');
     Route::patch('/utilisateurs/{user}/desactiver', [UserManagementController::class, 'deactivate'])->name('users.deactivate');

@@ -81,8 +81,8 @@ it('refuse deux mappings avec le même couple entité/code de compte', function 
     ]))->toThrow(QueryException::class);
 });
 
-it('attribue le rôle préparateur par défaut à un utilisateur', function () {
+it('attribue le rôle agent par défaut à un utilisateur', function () {
     $user = User::factory()->create();
 
-    expect($user->role)->toBe('preparer');
+    expect($user->role)->toBe('agent');
 });

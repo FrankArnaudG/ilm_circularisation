@@ -25,9 +25,9 @@ it('filtre la liste par nom ou e-mail', function () {
 });
 
 it('refuse l\'accès à un non-admin', function () {
-    $preparer = User::factory()->create(['role' => 'preparer']);
+    $agent = User::factory()->create(['role' => 'agent']);
 
-    $this->actingAs($preparer)
+    $this->actingAs($agent)
         ->get(route('users.index'))
         ->assertForbidden();
 });

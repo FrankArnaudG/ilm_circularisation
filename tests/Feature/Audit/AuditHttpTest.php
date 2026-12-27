@@ -4,8 +4,8 @@ use App\Models\AuditLog;
 use App\Models\Campaign;
 use App\Models\User;
 
-it('affiche le journal d\'audit pour un utilisateur connecté', function () {
-    $user = User::factory()->create();
+it('affiche le journal d\'audit pour un admin', function () {
+    $user = User::factory()->create(['role' => 'admin']);
     $campaign = Campaign::factory()->create();
 
     AuditLog::create([
@@ -29,8 +29,16 @@ it('redirige un invité vers la connexion', function () {
     $this->get(route('audit.index'))->assertRedirect(route('login'));
 });
 
+it('refuse l\'accès à un agent', function () {
+    $agent = User::factory()->create(['role' => 'agent']);
+
+    $this->actingAs($agent)
+        ->get(route('audit.index'))
+        ->assertForbidden();
+});
+
 it('filtre par action', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['role' => 'admin']);
     $campaign = Campaign::factory()->create();
 
     AuditLog::create(['user_id' => $user->id, 'action' => 'campaign.created', 'object_type' => Campaign::class, 'object_id' => $campaign->id, 'at' => now()]);
