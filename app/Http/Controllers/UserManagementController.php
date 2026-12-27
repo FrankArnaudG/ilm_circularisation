@@ -61,4 +61,22 @@ class UserManagementController extends Controller
 
         return back()->with('status', "Compte de {$user->name} désactivé.");
     }
+
+    public function updateRole(Request $request, User $user, AuditLogger $auditLogger): RedirectResponse
+    {
+        if ($user->id === $request->user()->id) {
+            return back()->withErrors(['user' => "Tu ne peux pas changer ton propre rôle."]);
+        }
+
+        $validated = $request->validate([
+            'role' => ['required', 'in:agent,admin'],
+        ]);
+
+        $before = ['role' => $user->role];
+        $user->update(['role' => $validated['role']]);
+
+        $auditLogger->log(auth()->id(), 'user.role_updated', $user, $before, ['role' => $validated['role']]);
+
+        return back()->with('status', "Rôle de {$user->name} mis à jour : {$validated['role']}.");
+    }
 }

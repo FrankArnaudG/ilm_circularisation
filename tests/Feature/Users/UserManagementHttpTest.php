@@ -75,3 +75,52 @@ it('empêche un admin de se désactiver lui-même', function () {
 
     expect($admin->refresh()->active)->toBeTrue();
 });
+
+it('promeut un agent en admin et journalise l\'action', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $target = User::factory()->create(['role' => 'agent']);
+
+    $this->actingAs($admin)
+        ->patch(route('users.update-role', $target), ['role' => 'admin'])
+        ->assertRedirect();
+
+    expect($target->refresh()->role)->toBe('admin');
+
+    $this->assertDatabaseHas('audit_log', [
+        'user_id' => $admin->id,
+        'action' => 'user.role_updated',
+        'object_id' => $target->id,
+    ]);
+});
+
+it('rétrograde un admin en agent', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $target = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)
+        ->patch(route('users.update-role', $target), ['role' => 'agent'])
+        ->assertRedirect();
+
+    expect($target->refresh()->role)->toBe('agent');
+});
+
+it('refuse une valeur de rôle invalide', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $target = User::factory()->create(['role' => 'agent']);
+
+    $this->actingAs($admin)
+        ->patch(route('users.update-role', $target), ['role' => 'superadmin'])
+        ->assertSessionHasErrors('role');
+
+    expect($target->refresh()->role)->toBe('agent');
+});
+
+it('empêche un admin de changer son propre rôle', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)
+        ->patch(route('users.update-role', $admin), ['role' => 'agent'])
+        ->assertSessionHasErrors('user');
+
+    expect($admin->refresh()->role)->toBe('admin');
+});

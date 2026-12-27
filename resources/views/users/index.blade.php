@@ -51,7 +51,21 @@
                                 <tr>
                                     <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{{ $user->name }}</td>
                                     <td class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">{{ $user->email }}</td>
-                                    <td class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">{{ $user->role }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
+                                        @if ($user->id === auth()->id())
+                                            {{ $user->role }}
+                                        @else
+                                            <form method="POST" action="{{ route('users.update-role', $user) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <select name="role" onchange="this.form.submit()"
+                                                    class="rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500">
+                                                    <option value="agent" @selected($user->role === 'agent')>agent</option>
+                                                    <option value="admin" @selected($user->role === 'admin')>admin</option>
+                                                </select>
+                                            </form>
+                                        @endif
+                                    </td>
                                     <td class="px-4 py-3 text-sm">
                                         @if ($user->active)
                                             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-status-success dark:bg-green-900/40">

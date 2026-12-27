@@ -84,6 +84,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/utilisateurs', [UserManagementController::class, 'index'])->name('users.index');
     Route::patch('/utilisateurs/{user}/activer', [UserManagementController::class, 'activate'])->name('users.activate');
     Route::patch('/utilisateurs/{user}/desactiver', [UserManagementController::class, 'deactivate'])->name('users.deactivate');
+    Route::patch('/utilisateurs/{user}/role', [UserManagementController::class, 'updateRole'])->name('users.update-role');
 });
 
 // Portail public fournisseur : pas d'authentification, mais limité en débit
