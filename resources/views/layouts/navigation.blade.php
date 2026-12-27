@@ -47,6 +47,11 @@
         <x-sidebar-link :href="route('referentiel.index')" :active="request()->routeIs('referentiel.*')" :match="['/referentiel']">
             Référentiel
         </x-sidebar-link>
+        @if (Auth::user()->role === 'admin')
+            <x-sidebar-link :href="route('users.index')" :active="request()->routeIs('users.*')" :match="['/utilisateurs']">
+                Gestion des utilisateurs
+            </x-sidebar-link>
+        @endif
     </nav>
 
     <!-- Utilisateur / déconnexion -->
